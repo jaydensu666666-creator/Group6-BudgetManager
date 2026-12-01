@@ -1,4 +1,4 @@
-# MVP - Specifications
+# Specifications
 
 What the system does to meet each user requirement in
 [REQUIREMENTS.md](REQUIREMENTS.md). Money is in US dollars and every amount is
@@ -17,7 +17,9 @@ at least one day after the start date. The term covers the start date up to the
 day before the next transfer; the transfer day belongs to the next term.
 
 S-4 (UR-2): The system shall calculate the money the user can spend this term as
-the money received minus the amount set aside for saving.
+the money received minus the amount set aside for saving, plus extra money the
+user chose to spend this term (S-22), plus what the user carried over from last
+term (S-27).
 
 S-5 (UR-3): The system shall let the user change the money received, the amount
 set aside, and the dates at any time. Recorded purchases are kept. New dates that
@@ -92,9 +94,10 @@ and never more than the money left in the term.
 S-15 (UR-3, UR-4 to UR-7): The system shall save the term and every purchase in a
 SQLite database (budget.db in the user's app data folder) right after each change
 and load them when the app starts, so nothing is lost when the app closes. The
-budget table has one row per term, and every purchase row names the term it
-belongs to, so a purchase belongs to its term by budget_id and not by its date.
-The tables match the ER diagram in docs/.
+database has the six tables in the ER diagram in docs/: budget (one row per
+term), expense, category, budget_category (the per-term limits), income and
+savings_goal. Every purchase row names the term it belongs to, so a purchase
+belongs to its term by budget_id and not by its date.
 
 S-16 (UR-9 to UR-11): The system shall show money with a dollar sign, two
 decimals and thousands separators, with the minus sign before the dollar sign
@@ -128,3 +131,64 @@ amount from $0.00 through $1,000,000.00, or confirm its removal. The budget show
 how much remains under the limit or the amount over it. Going over a limit
 does not block purchases. Limits are stored by category and term in SQLite
 and remain with that term when a new one starts.
+
+## Extra money and the savings goal
+
+S-22 (UR-15): The system shall accept extra money only when the amount is a
+number greater than $0 and at most $1,000,000.00, the date is on or after the
+term start and before the next transfer date, and the note is at most 100
+characters. The user chooses Spend it, which adds the money to what can be spent
+this term, or Add to savings, which adds it to saved money and not to spending.
+Extra money is saved with the term it belongs to, so it stays with that term
+when a new one starts, and a rejected amount is not saved.
+
+S-23 (UR-16, UR-17): The system shall calculate saved money as the amount set
+aside in earlier terms plus the amount set aside this term plus extra money the
+user added to savings; the total is never stored. The goal is a target from
+$0.00 through $1,000,000.00 and the goal belongs to the student, not to one term.
+The Extra money page shows the money saved, the target, the percentage reached
+(zero when the target is zero) and the amount still missing, which never goes
+below zero. It also lists this term's extra money newest first with date, note,
+amount and whether it was spent or saved.
+
+S-24 (UR-16): The system shall keep extra money, the savings goal and the money
+saved when the app is closed and opened again.
+
+## Quick add
+
+S-25 (UR-18): The system shall offer at most five quick-add choices from this
+term's purchases, grouped by the same amount, note and category. The group with
+the most purchases comes first; ties go to the most recent date and then the
+newest purchase. One click records a new purchase with the same amount, note and
+category, dated today, under the normal purchase rules (S-6). A quick add can be
+undone only while it is still the most recent change; after any other change the
+quick-add Undo is unavailable, so it can not undo someone else's change.
+
+## Starting the next term and past terms
+
+S-26 (UR-19): When today is on or after the current next transfer date, Term
+setup offers Start next term. Starting it creates a new budget row with the same
+money received and the same amount set aside. The new term starts on the old next
+transfer date and runs as many days as the term before it. Before the transfer
+date the button is not offered, so a running term is never closed early, and a
+failed save leaves the old term as it was.
+
+S-27 (UR-19): The carried-over amount is calculated and never stored. It is what
+was left in the term before: its spendable money, including what that term
+carried over and not counting extra income, minus that term's purchases, and
+never below zero, so an overspent term carries nothing. It is calculated again
+when the term is loaded, so a restart shows the same amount.
+
+S-28 (UR-20): Term setup lists every saved term newest first, with start and end
+dates, money received, money spent and money left, using the same calculation as
+S-27.
+
+## Can I afford it?
+
+S-29 (UR-21): The page shall accept a price greater than $0 and at most
+$1,000,000.00 and show, without recording anything: the money left after buying
+it, what is left for this week (never more than the money left), whether the
+projected spending including this purchase still fits in the spendable money,
+and, when it does not, the amount to spend less each day until the next transfer
+(the overrun divided by the days left after today). A price that is not money,
+is not above zero, or is too large is refused with a message.

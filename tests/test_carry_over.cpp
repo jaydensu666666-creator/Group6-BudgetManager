@@ -109,6 +109,38 @@ TEST_CASE("An overspent term carries over nothing") {
     CHECK(loaded->getSpendableAmount() == doctest::Approx(900.0));
 }
 
+// edge case: carry-over chains, so the third term gets what the second term had
+// left after its own carry-over, not only what it received
+TEST_CASE("Carry-over chains correctly through several terms") {
+    requireQtApplication();
+    Database database(":memory:");
+    BudgetRepository repository(database);
+
+    Budget first = firstTerm();
+    saveFirstTerm(repository, first);  // 1,160 left
+
+    Budget second;
+    REQUIRE(second.setTerm(900.0, 0.0, NEXT_TRANSFER, NEXT_TERM_END) == TermError::None);
+    second.setCarryOver(true);
+    REQUIRE(repository.saveTerm(second));  // 900 + 1,160 = 2,060 left
+
+    Budget third;
+    REQUIRE(third.setTerm(500.0, 0.0, NEXT_TERM_END, QDate(2027, 2, 2)) == TermError::None);
+    third.setCarryOver(true);
+    REQUIRE(repository.saveTerm(third));
+
+    const std::optional<Budget> loaded = repository.load();
+    REQUIRE(loaded);
+    CHECK(loaded->getCarriedOver() == doctest::Approx(2060.0));
+    CHECK(loaded->getSpendableAmount() == doctest::Approx(2560.0));  // 500 + 2,060
+
+    const std::vector<TermSummary> terms = repository.loadTerms();
+    REQUIRE(terms.size() == 3);
+    CHECK(terms[2].left == doctest::Approx(1160.0));
+    CHECK(terms[1].left == doctest::Approx(2060.0));
+    CHECK(terms[0].left == doctest::Approx(2560.0));
+}
+
 // normal case: the past-terms list has every saved term, newest first, with the
 // money left in each one (including what that term carried over)
 TEST_CASE("The past-terms list shows every term with the money left") {

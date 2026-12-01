@@ -12,6 +12,9 @@ this week.
 - Specifications: [SPECIFICATIONS.md](SPECIFICATIONS.md)
 - CRC diagram: [docs/CRC_diagram.drawio.png](docs/CRC_diagram.drawio.png)
 - ER diagram: [docs/ER_diagram.drawio.png](docs/ER_diagram.drawio.png)
+- Proposal and interview summary: [docs/proposal-and-interviews.md](docs/proposal-and-interviews.md)
+- Usability test: [docs/usability-test.md](docs/usability-test.md)
+- Demo video: [docs/demo-video.md](docs/demo-video.md)
 
 ## Prerequisites
 
@@ -104,9 +107,22 @@ CI runs the same build and tests on every push (`.github/workflows/ci.yml`).
 4. Open **Where it goes** for this term's spending bars. Choose a category to
    add, rename, or delete categories and to save or remove a term limit. The
    limit shows the amount left or over.
-5. When your next transfer arrives, open **Term setup**. The new start date is
-   filled in for you. Enter the new money and press **Save term** to start the
-   next term. Last term's expenses are kept but no longer listed.
+5. Open **Extra money** to record money that came in outside the regular
+   transfer. Choose **Available to spend** or **Add to savings**, press
+   **Record income**, and set a savings goal with **Update goal**. The page shows
+   the money saved, the goal and how much is still missing.
+6. Open **Quick add** to record a purchase you make often with one click. The
+   list shows the purchases you record most, most frequent first, and **Undo**
+   reverses a quick add while it is still the latest change.
+7. Open **Can I afford it?** and type a price before buying. The page shows the
+   money left after the purchase, this week's amount, whether the money still
+   lasts until the next transfer, and, when it does not, how much less to spend
+   each day. Nothing is recorded.
+8. When your next transfer arrives, open **Term setup**. Press **Start next term**
+   to start the new term in one step with the same money received and amount set
+   aside. Tick **Carry over what is left** to bring last term's leftover with you.
+   The **Past terms** list under the form shows every saved term with received,
+   spent and left.
 
 Example: you received $1,300 on Nov 2, set aside $100, and your next transfer is
 Dec 2. After spending $400 by Nov 11 ($40 a day), the app says your money will

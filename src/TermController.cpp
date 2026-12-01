@@ -110,9 +110,10 @@ NextTermResult TermController::startNextTerm(bool carryOver, const QDate& today)
 
     const Budget before = budget;
     // What is left last term, worked out the same way BudgetRepository does when
-    // it loads the term again, so the number stays the same after a restart.
+    // it loads the term again: money that can be spent (including what came over
+    // from before, but not extra income) minus this term's purchases.
     const double carryAmount = std::max(
-        0.0, budget.getReceivedAmount() - budget.getSavingsAmount() - budget.getTotalExpenses());
+        0.0, budget.getSpendableAmount() - budget.extraSpendable() - budget.getTotalExpenses());
     const int termDays =
         std::max(1, static_cast<int>(budget.getStartDate().daysTo(budget.getNextTransferDate())));
     const QDate newStart = budget.getNextTransferDate();
