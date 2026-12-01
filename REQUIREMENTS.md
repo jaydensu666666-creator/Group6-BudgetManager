@@ -47,3 +47,14 @@ next transfer if they keep spending at their current pace, and if not, about
 when it will run out.
 
 UR-11: The user should be able to see how much they can still spend this week.
+
+## Categories and spending limits
+
+UR-12: The user can categorize a purchase when recording or editing it, see its
+category in Expenses, and add, rename, or delete categories.
+
+UR-13: The user can see how much they spent in each category this term and each
+category's share of their total spending.
+
+UR-14: The user can set, update, or remove a category spending limit for the
+current term and see how much remains or how far over the limit they are.

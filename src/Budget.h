@@ -94,6 +94,7 @@ public:
     bool addExpense(double amount);  // walking-skeleton shortcut, dated on the start date
     ExpenseError updateExpense(const Expense& changed);
     bool removeExpense(int expenseId);
+    void clearExpenseCategory(int categoryId);
     std::optional<ExpenseChange> getLastChange() const { return lastChange; }
     // Reverses the last add, correction or removal (one step). An expense that no
     // longer fits the term is not put back; the change is then forgotten.

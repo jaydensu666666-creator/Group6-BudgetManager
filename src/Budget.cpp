@@ -171,6 +171,17 @@ bool Budget::removeExpense(int expenseId) {
     return true;
 }
 
+void Budget::clearExpenseCategory(int categoryId) {
+    for (auto& expense : expenses) {
+        if (expense.categoryId == categoryId) {
+            expense.categoryId.reset();
+        }
+    }
+    if (lastChange && lastChange->before.categoryId == categoryId) {
+        lastChange->before.categoryId.reset();
+    }
+}
+
 ExpenseError Budget::undoLastChange() {
     if (!lastChange) {
         return ExpenseError::NothingToUndo;
