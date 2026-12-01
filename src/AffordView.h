@@ -3,13 +3,32 @@
 
 #include <QWidget>
 
-// Placeholder for the "Can I afford it?" page (Tianbin's feature: type a price
-// and see what it would do to the money left and this week's amount). The
-// foundation adds the page so the tab order is final; the feature fills it in.
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class AffordController;
+
+// "Can I afford it?" page: type a price before buying and see what it would do to
+// the money left, this week's amount and whether the money still lasts until the
+// next transfer. The page writes every sentence the user reads.
 class AffordView : public QWidget {
     Q_OBJECT
 public:
-    explicit AffordView(QWidget* parent = nullptr);
+    explicit AffordView(AffordController& controller, QWidget* parent = nullptr);
+
+public slots:
+    void refresh();
+
+private slots:
+    void check();
+
+private:
+    AffordController& controller;
+    QLineEdit* priceInput;
+    QLabel* messageLabel;
+    QLabel* moneyLeftLabel;
+    QLabel* weekLabel;
+    QLabel* paceLabel;
 };
 
 #endif

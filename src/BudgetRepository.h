@@ -2,7 +2,9 @@
 #define BUDGET_REPOSITORY_H
 
 #include <optional>
+#include <vector>
 
+#include <QDate>
 #include <QString>
 
 #include "Budget.h"
@@ -10,6 +12,19 @@
 
 class Database;
 class QSqlQuery;
+
+// One saved term, for the past-terms list on the Term setup page. `left` is
+// calculated from the row and its purchases, plus what came over from the term
+// before it, exactly like the carry-over amount.
+struct TermSummary {
+    int budgetId = 0;
+    QDate startDate;
+    QDate nextTransferDate;
+    double receivedAmount = 0.0;
+    double savingsAmount = 0.0;
+    double spent = 0.0;
+    double left = 0.0;
+};
 
 // Saves the terms and their expenses in SQLite so they are still there after the
 // app closes. The tables are made by Database, which owns the connection; this is
@@ -35,8 +50,12 @@ public:
     QString lastError() const;
 
     // Returns the term the app is on (the newest budget row) with that term's
-    // expenses, or nothing if no term has been set up yet.
+    // expenses, or nothing if no term has been set up yet. When the term carried
+    // over what was left, the amount is worked out from the term before it.
     std::optional<Budget> load();
+    // Every saved term, newest first, with the money left in it. The amount is
+    // calculated from the row and its purchases; nothing stores it.
+    std::vector<TermSummary> loadTerms();
     // Saves the term. A budget with no id yet (a term that has just been started)
     // is added as a new row and gets its id here; a budget that was loaded is
     // updated in place, so the last term's row and purchases stay untouched.

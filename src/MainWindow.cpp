@@ -4,6 +4,7 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
+#include "AffordController.h"
 #include "AffordView.h"
 #include "CategoriesView.h"
 #include "ExpensesView.h"
@@ -15,7 +16,8 @@
 
 MainWindow::MainWindow(TermController& termController, ExpenseController& expenseController,
                        StatusController& statusController, SavingsController& savingsController,
-                       QuickAddController& quickController, CategoryController& categoryController, bool hasTerm, QWidget* parent)
+                       QuickAddController& quickController, CategoryController& categoryController,
+                       AffordController& affordController, bool hasTerm, QWidget* parent)
     : QWidget(parent) {
     setWindowTitle("Group 6 - Budget Manager");
     resize(760, 620);
@@ -32,7 +34,7 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
     categoriesView = new CategoriesView(categoryController);
     extraMoneyView = new SavingsView(savingsController);
     quickAddView = new QuickAddView(quickController, categoryController);
-    affordView = new AffordView;
+    affordView = new AffordView(affordController);
 
     tabs = new QTabWidget;
     // The tabs follow the order the user works in (M2 feedback), then the new pages.
