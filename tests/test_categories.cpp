@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <QCoreApplication>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 
 #include "Budget.h"
@@ -106,7 +107,7 @@ TEST_CASE("Purchase categories survive Quick Add, edits, removal undo and a data
         BudgetRepository budgets(database);
         CategoryRepository categories(database);
         const auto catalog = catalogFrom(categories);
-        const auto budget = budgets.load();
+        auto budget = budgets.load();
         REQUIRE(budget);
         CategoryController controller(*budget, categories, catalog);
         const int food = categoryId(catalog, "Food");
@@ -186,4 +187,102 @@ TEST_CASE("Category limits survive restart, allow overspending and stay with the
         REQUIRE(limits);
         CHECK(limits->isEmpty());
     }
+}
+
+TEST_CASE("Categories can be added, renamed and deleted across restarts") {
+    requireQtApplication();
+    QTemporaryDir directory;
+    REQUIRE(directory.isValid());
+    const QString path = directory.filePath("budget.db");
+    int food = 0;
+    int travel = 0;
+    {
+        Database database(path);
+        REQUIRE(database.isOpen());
+        BudgetRepository budgets(database);
+        CategoryRepository categories(database);
+        Budget budget;
+        saveFirstTerm(budgets, budget);
+        CategoryController controller(budget, categories, catalogFrom(categories));
+        ExpenseController expenses(budget, budgets);
+        food = categoryId(controller.categories(), "Food");
+        CHECK(controller.addCategory("  ") == CategoryEditResult::InvalidName);
+        CHECK(controller.addCategory(QString(31, 'x')) == CategoryEditResult::InvalidName);
+        CHECK(controller.addCategory(" fOoD ") == CategoryEditResult::DuplicateName);
+        CHECK(controller.renameCategory(food, "School") == CategoryEditResult::DuplicateName);
+        CHECK(controller.deleteCategory(controller.uncategorizedId()) == CategoryEditResult::Unavailable);
+        REQUIRE(controller.addCategory("  Travel  ") == CategoryEditResult::Saved);
+        travel = categoryId(controller.categories(), "Travel");
+        REQUIRE(controller.renameCategory(food, "Groceries") == CategoryEditResult::Saved);
+        REQUIRE(expenses.addExpense("10", START, "Lunch", food).ok);
+        REQUIRE(expenses.addExpense("15", START, "Trip", travel).ok);
+        REQUIRE(controller.setLimit(travel, "25") == CategoryLimitResult::Saved);
+        CHECK(rowFor(controller, travel).remaining == 10);
+    }
+    {
+        Database database(path);
+        REQUIRE(database.isOpen());
+        BudgetRepository budgets(database);
+        CategoryRepository categories(database);
+        auto catalog = categories.categories();
+        REQUIRE(catalog);
+        auto budget = budgets.load();
+        REQUIRE(budget);
+        CategoryController controller(*budget, categories, *catalog);
+        ExpenseController expenses(*budget, budgets);
+        CHECK(controller.categoryName(food) == "Groceries");
+        CHECK(controller.categoryName(travel) == "Travel");
+        REQUIRE(expenses.removeExpense(2).ok);
+        REQUIRE(controller.deleteCategory(travel) == CategoryEditResult::Saved);
+        REQUIRE(expenses.undoLastChange().ok);
+        const auto restored = budget->findExpense(2);
+        REQUIRE(restored);
+        CHECK_FALSE(restored->categoryId);
+        CHECK(rowFor(controller, controller.uncategorizedId()).total == 15);
+        const auto limits = categories.limits(budget->getBudgetId());
+        REQUIRE(limits);
+        CHECK_FALSE(limits->contains(travel));
+        REQUIRE(controller.deleteCategory(food) == CategoryEditResult::Saved);
+        CHECK(rowFor(controller, controller.uncategorizedId()).total == 25);
+    }
+    {
+        Database database(path);
+        REQUIRE(database.isOpen());
+        BudgetRepository budgets(database);
+        CategoryRepository categories(database);
+        const auto catalog = categories.categories();
+        REQUIRE(catalog);
+        CHECK(catalog->size() == 6);
+        auto budget = budgets.load();
+        REQUIRE(budget);
+        CategoryController controller(*budget, categories, *catalog);
+        CHECK(rowFor(controller, controller.uncategorizedId()).total == 25);
+        CHECK_FALSE(budget->getExpenses().front().categoryId);
+    }
+}
+
+TEST_CASE("Category deletion rolls back purchases and limits if the database rejects it") {
+    requireQtApplication();
+    Database database(":memory:");
+    REQUIRE(database.isOpen());
+    BudgetRepository budgets(database);
+    CategoryRepository categories(database);
+    Budget budget;
+    saveFirstTerm(budgets, budget);
+    CategoryController controller(budget, categories, catalogFrom(categories));
+    ExpenseController expenses(budget, budgets);
+    const int food = categoryId(controller.categories(), "Food");
+    REQUIRE(expenses.addExpense("15", START, "Groceries", food).ok);
+    REQUIRE(controller.setLimit(food, "25") == CategoryLimitResult::Saved);
+
+    QSqlQuery query(database.connection());
+    REQUIRE(query.exec("CREATE TEMP TRIGGER reject_category_delete BEFORE DELETE ON category "
+                       "BEGIN SELECT RAISE(ABORT, 'category deletion failed'); END"));
+    CHECK(controller.deleteCategory(food) == CategoryEditResult::SaveFailed);
+    CHECK(controller.categoryName(food) == "Food");
+    auto reloaded = budgets.load();
+    REQUIRE(reloaded);
+    REQUIRE(reloaded->getExpenses().size() == 1);
+    CHECK(reloaded->getExpenses().front().categoryId == food);
+    CHECK(rowFor(controller, food).limit == 25);
 }

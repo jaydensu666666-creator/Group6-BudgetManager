@@ -149,9 +149,6 @@ ExpensesView::ExpensesView(ExpenseController& controller, const CategoryControll
     form->addRow("Date", dateInput);
     form->addRow("Description", descriptionInput);
     categoryInput = new QComboBox;
-    for (const auto& category : categories.categories()) {
-        categoryInput->addItem(category.name, category.id);
-    }
     form->addRow("Category", categoryInput);
 
     QHBoxLayout* formButtons = new QHBoxLayout;
@@ -209,11 +206,19 @@ ExpensesView::ExpensesView(ExpenseController& controller, const CategoryControll
         removeButton->setEnabled(hasSelection);
     });
 
-    clearForm();
     refresh();
+    clearForm();
 }
 
 void ExpensesView::refresh() {
+    const int selected = categoryInput->currentData().toInt();
+    categoryInput->clear();
+    for (const auto& category : categories.categories()) {
+        categoryInput->addItem(category.name, category.id);
+    }
+    const int index = categoryInput->findData(selected);
+    categoryInput->setCurrentIndex(index >= 0 ? index : categoryInput->findData(categories.uncategorizedId()));
+
     const bool hasTerm = controller.hasTerm();
     for (QWidget* input : {static_cast<QWidget*>(amountInput), static_cast<QWidget*>(dateInput),
                            static_cast<QWidget*>(descriptionInput), static_cast<QWidget*>(categoryInput),

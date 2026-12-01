@@ -105,3 +105,26 @@ S-17 (UR-1): The system shall open on the Term setup tab when no term has been
 set up yet, and on the Where I stand tab otherwise. When the next transfer date
 has passed, the Where I stand tab says the term is over and points to Term setup
 to start the next one.
+
+## Categories and spending limits
+
+S-18 (UR-12): On first setup, the app creates Food, Transport, Housing, School,
+Entertainment, and Other. Expenses provides a picker and a category column.
+Purchases with no category appear as Uncategorized. Categories persist through
+Quick Add, Undo, and reopening the app.
+
+S-19 (UR-12): Users can add, rename, and delete categories in Where it goes.
+Names are trimmed, limited to 30 characters, and compared case-insensitively
+for duplicates. Uncategorized is reserved. After confirmation, deleting a
+category keeps its purchases as Uncategorized and removes its limits from
+all terms. Renamed or deleted defaults are not recreated on restart.
+
+S-20 (UR-13): Where it goes displays one bar per category, including
+Uncategorized, with the dollar total and percentage of all spending recorded
+for the current term. With no spending, every share is zero.
+
+S-21 (UR-14): A category can have one limit per term. Save or replace it with an
+amount from $0.00 through $1,000,000.00, or confirm its removal. The budget shows
+how much remains under the limit or the amount over it. Going over a limit
+does not block purchases. Limits are stored by category and term in SQLite
+and remain with that term when a new one starts.

@@ -94,14 +94,17 @@ CI runs the same build and tests on every push (`.github/workflows/ci.yml`).
 1. Open **Term setup**. Enter the money you received, the amount to set aside
    for saving, the term start date and the date your next transfer arrives.
    Press **Save term**.
-2. Open **Expenses**. Enter an amount, a date and an optional note, then press
+2. Open **Expenses**. Enter an amount, a date, a category and an optional note, then press
    **Add expense** (or Enter). To fix one, select it and press **Edit selected**
    (or double-click it), change it, and press **Save changes**. To delete one,
    select it and press **Remove selected**. **Undo** reverses your last change.
    After each change the page shows how much you have spent and how much is left.
 3. Open **Where I stand** to see the money left to spend, how much you can still
    spend this week, and whether your money will last until the next transfer.
-4. When your next transfer arrives, open **Term setup**. The new start date is
+4. Open **Where it goes** for this term's spending bars. Choose a category to
+   add, rename, or delete categories and to save or remove a term limit. The
+   limit shows the amount left or over.
+5. When your next transfer arrives, open **Term setup**. The new start date is
    filled in for you. Enter the new money and press **Save term** to start the
    next term. Last term's expenses are kept but no longer listed.
 
@@ -120,8 +123,8 @@ pull last term's purchases into it. Views also use two small helpers that hold n
 data: `Money` to show amounts and `ViewStyle` for shared colors.
 
 The final project adds tables for categories, the limits per term, extra money and
-the savings goal, and the three pages for the new features are in place as empty
-pages, so each feature fills its own page without changing the tab order.
+the savings goal. Where it goes uses the category catalog and term-specific
+limits from SQLite.
 
 | Layer | File | What it does |
 |---|---|---|
@@ -138,7 +141,9 @@ pages, so each feature fills its own page without changing the tab order.
 | View | `src/StatusView.h/.cpp` | Where I stand page (home) |
 | View | `src/MainWindow.h/.cpp` | Window title and tabs |
 | View | `src/ViewStyle.h` | Colors and date format shared by the views |
-| View | `src/CategoriesView.h/.cpp` | "Where it goes" page: empty until the categories feature fills it |
+| Storage | `src/CategoryRepository.h/.cpp` | Catalog and term limits in SQLite |
+| Controller | `src/CategoryController.h/.cpp` | Category changes, spending summaries, and limit validation |
+| View | `src/CategoriesView.h/.cpp` | Where it goes spending bars and category controls |
 | View | `src/ExtraMoneyView.h/.cpp` | "Extra money" page: empty until the extra money and savings goal feature fills it |
 | View | `src/AffordView.h/.cpp` | "Can I afford it?" page: empty until that feature fills it |
 | - | `src/main.cpp` | Opens the database and connects the pieces |

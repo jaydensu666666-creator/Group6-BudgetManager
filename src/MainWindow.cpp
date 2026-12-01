@@ -18,7 +18,7 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
                        QuickAddController& quickController, CategoryController& categoryController, bool hasTerm, QWidget* parent)
     : QWidget(parent) {
     setWindowTitle("Group 6 - Budget Manager");
-    resize(560, 620);
+    resize(760, 620);
 
     // Visual hierarchy (M1 feedback): the app name first, then what it is for.
     QLabel* title = new QLabel("Budget Manager");
@@ -51,6 +51,7 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
 
     connect(extraMoneyView, &SavingsView::changed, this, &MainWindow::refreshAll);
     connect(quickAddView, &QuickAddView::changed, this, &MainWindow::refreshAll);
+    connect(categoriesView, &CategoriesView::changed, this, &MainWindow::refreshAll);
     connect(expensesView, &ExpensesView::changed, this, &MainWindow::refreshAll);
     connect(termSetupView, &TermSetupView::changed, this, &MainWindow::refreshAll);
     connect(statusView, &StatusView::setUpTermRequested, this,

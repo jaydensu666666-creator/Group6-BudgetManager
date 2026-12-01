@@ -7,10 +7,13 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -35,9 +38,15 @@ CategoriesView::CategoriesView(CategoryController& controller, QWidget* parent)
     table->setSelectionMode(QAbstractItemView::NoSelection);
 
     categoryInput = new QComboBox;
-    for (const auto& category : controller.categories()) {
-        categoryInput->addItem(category.name, category.id);
-    }
+    auto addCategoryButton = new QPushButton("Add category");
+    renameCategoryButton = new QPushButton("Rename");
+    deleteCategoryButton = new QPushButton("Delete");
+    auto categoryControls = new QHBoxLayout;
+    categoryControls->addWidget(categoryInput, 1);
+    categoryControls->addWidget(addCategoryButton);
+    categoryControls->addWidget(renameCategoryButton);
+    categoryControls->addWidget(deleteCategoryButton);
+
     limitInput = new QLineEdit;
     limitInput->setPlaceholderText("Amount in dollars");
     saveButton = new QPushButton("Save limit");
@@ -50,7 +59,7 @@ CategoriesView::CategoriesView(CategoryController& controller, QWidget* parent)
     limitControls->addWidget(saveButton);
     limitControls->addWidget(removeButton);
     auto form = new QFormLayout;
-    form->addRow("Category", categoryInput);
+    form->addRow("Category", categoryControls);
     form->addRow("Spending limit", limitControls);
 
     auto layout = new QVBoxLayout(this);
@@ -69,12 +78,31 @@ CategoriesView::CategoriesView(CategoryController& controller, QWidget* parent)
     });
     connect(limitInput, &QLineEdit::returnPressed, saveButton, &QPushButton::click);
     connect(removeButton, &QPushButton::clicked, this, [this] {
-        showResult(this->controller.removeLimit(categoryInput->currentData().toInt()), "Spending limit removed.");
+        const int categoryId = categoryInput->currentData().toInt();
+        if (QMessageBox::question(this, "Remove spending limit", "Remove this term's limit for " +
+                                  categoryInput->currentText() + "?", QMessageBox::Yes | QMessageBox::No,
+                                  QMessageBox::No) == QMessageBox::Yes) {
+            showResult(this->controller.removeLimit(categoryId), "Spending limit removed.");
+        }
     });
+    connect(addCategoryButton, &QPushButton::clicked, this, [this] { editCategory(false); });
+    connect(renameCategoryButton, &QPushButton::clicked, this, [this] { editCategory(true); });
+    connect(deleteCategoryButton, &QPushButton::clicked, this, &CategoriesView::deleteCategory);
     refresh();
 }
 
 void CategoriesView::refresh() {
+    const int selected = categoryInput->currentData().toInt();
+    {
+        const QSignalBlocker blocker(categoryInput);
+        categoryInput->clear();
+        for (const auto& category : controller.categories()) {
+            categoryInput->addItem(category.name, category.id);
+        }
+        const int index = categoryInput->findData(selected);
+        categoryInput->setCurrentIndex(index >= 0 ? index : 0);
+    }
+
     const int budgetId = controller.budgetId();
     if (displayedBudgetId != budgetId) {
         displayedBudgetId = budgetId;
@@ -84,7 +112,6 @@ void CategoriesView::refresh() {
     rows = spending.value_or(std::vector<CategorySpending>());
     const bool canEdit = spending.has_value() && !rows.empty();
     table->setVisible(budgetId != 0);
-    categoryInput->setEnabled(canEdit);
     limitInput->setEnabled(canEdit);
     saveButton->setEnabled(canEdit);
     if (!budgetId) {
@@ -116,12 +143,17 @@ void CategoriesView::refresh() {
         percentage->setMinimumWidth(percentage->fontMetrics().horizontalAdvance("100.0%"));
         percentage->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         shareLayout->addWidget(percentage);
+        if (auto previous = table->cellWidget(index, SHARE)) {
+            previous->hide();
+        }
         table->setCellWidget(index, SHARE, share);
 
         auto limit = new QTableWidgetItem(row.limit ? Money::format(*row.limit) : "No limit");
         if (row.overspent > 0.0) {
             limit->setText(limit->text() + QString(" (%1 over)").arg(Money::format(row.overspent)));
             limit->setForeground(QColor(ViewStyle::ERROR_COLOR));
+        } else if (row.limit) {
+            limit->setText(limit->text() + QString(" (%1 left)").arg(Money::format(row.remaining)));
         }
         table->setItem(index, LIMIT, limit);
     }
@@ -130,12 +162,59 @@ void CategoriesView::refresh() {
 
 void CategoriesView::showSelectedLimit() {
     const int index = categoryInput->currentIndex();
+    const bool editableCategory = index >= 0 && categoryInput->currentData().toInt() != controller.uncategorizedId();
+    renameCategoryButton->setEnabled(editableCategory);
+    deleteCategoryButton->setEnabled(editableCategory);
     std::optional<double> limit;
     if (index >= 0 && index < static_cast<int>(rows.size())) {
         limit = rows[index].limit;
     }
     limitInput->setText(limit ? Money::format(*limit) : QString());
     removeButton->setEnabled(limit.has_value());
+}
+
+void CategoriesView::editCategory(bool rename) {
+    const int categoryId = categoryInput->currentData().toInt();
+    bool accepted;
+    const QString name = QInputDialog::getText(this, rename ? "Rename category" : "Add category",
+        "Category name", QLineEdit::Normal, rename ? categoryInput->currentText() : QString(), &accepted);
+    if (!accepted) return;
+    const auto result = rename ? controller.renameCategory(categoryId, name) : controller.addCategory(name);
+    showCategoryResult(result, rename ? "Category renamed." : "Category added.");
+}
+
+void CategoriesView::deleteCategory() {
+    const int categoryId = categoryInput->currentData().toInt();
+    const auto answer = QMessageBox::question(this, "Delete category",
+        QString("Delete %1? Its purchases will become Uncategorized and its limits will be removed from all terms.")
+            .arg(categoryInput->currentText()),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer == QMessageBox::Yes) {
+        showCategoryResult(controller.deleteCategory(categoryId), "Category deleted.");
+    }
+}
+
+void CategoriesView::showCategoryResult(CategoryEditResult result, const QString& successMessage) {
+    message->setStyleSheet(ViewStyle::messageStyle(result == CategoryEditResult::Saved));
+    switch (result) {
+    case CategoryEditResult::Saved:
+        emit changed();
+        message->setText(successMessage);
+        break;
+    case CategoryEditResult::InvalidName:
+        message->setText(QString("Enter a category name from 1 to %1 characters.")
+                             .arg(CategoryController::MAX_NAME_LENGTH));
+        break;
+    case CategoryEditResult::DuplicateName:
+        message->setText("That category name is already in use.");
+        break;
+    case CategoryEditResult::Unavailable:
+        message->setText("That category can't be changed.");
+        break;
+    case CategoryEditResult::SaveFailed:
+        message->setText("Couldn't save the category: " + controller.lastError());
+        break;
+    }
 }
 
 void CategoriesView::showResult(CategoryLimitResult result, const QString& successMessage) {
