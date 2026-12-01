@@ -31,6 +31,7 @@ enum class TermSaveError {
     MissingDate,
     TransferNotAfterStart,
     ExpensesOutsideTerm,
+    IncomeOutsideTerm,
     SaveFailed,  // the database refused the change
 };
 

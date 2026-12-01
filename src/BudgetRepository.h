@@ -29,6 +29,7 @@ public:
     BudgetRepository& operator=(const BudgetRepository&) = delete;
 
     bool isOpen() const;
+    QString databaseConnection() const;
     // The reason the last query failed; the database's own error when this
     // repository has not recorded one.
     QString lastError() const;
@@ -57,6 +58,7 @@ private:
     QString error;
 
     bool run(QSqlQuery& query);
+    bool saveTermRow(Budget& budget);
 };
 
 #endif

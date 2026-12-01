@@ -6,6 +6,7 @@
 
 #include "Database.h"
 #include "Money.h"
+#include "SavingsRepository.h"
 
 namespace {
 
@@ -14,6 +15,10 @@ const char* DATE_FORMAT = "yyyy-MM-dd";
 }  // namespace
 
 BudgetRepository::BudgetRepository(Database& database) : database(database) {}
+
+QString BudgetRepository::databaseConnection() const {
+    return database.connection().connectionName();
+}
 
 bool BudgetRepository::isOpen() const {
     return database.isOpen();
@@ -64,10 +69,32 @@ std::optional<Budget> BudgetRepository::load() {
         expense.description = expenseQuery.value(3).toString();
         budget.loadExpense(expense);
     }
+    budget.restoreTermKey(QString::number(budget.getBudgetId()));
+    SavingsRepository savings(*this);
+    if (!savings.load(budget)) { error = savings.lastError(); return std::nullopt; }
     return budget;
 }
 
 bool BudgetRepository::saveTerm(Budget& budget) {
+    const Budget before = budget;
+    auto db = database.connection();
+    if (!db.transaction()) { error = db.lastError().text(); return false; }
+    bool ok = saveTermRow(budget);
+    SavingsRepository savings(*this);
+    if (ok) {
+        const QString key = QString::number(budget.getBudgetId());
+        budget.restoreTermKey(key);
+        ok = savings.save(budget, false);
+        if (!ok) error = savings.lastError();
+    }
+    if (ok && db.commit()) return true;
+    if (ok) error = db.lastError().text();
+    db.rollback();
+    budget = before;
+    return false;
+}
+
+bool BudgetRepository::saveTermRow(Budget& budget) {
     QSqlQuery query(database.connection());
     if (budget.getBudgetId() == 0) {
         // A term that has just been started gets its own row, so the last term's

@@ -15,6 +15,8 @@
 #include "Database.h"
 #include "ExpenseController.h"
 #include "MainWindow.h"
+#include "SavingsController.h"
+#include "QuickAddController.h"
 #include "StatusController.h"
 #include "TermController.h"
 
@@ -39,7 +41,10 @@ int main(int argc, char* argv[]) {
     ExpenseController expenseController(budget, repository);
     StatusController statusController(budget);
 
-    MainWindow window(termController, expenseController, statusController, budget.hasTerm());
+    SavingsRepository savingsRepository(repository);
+    SavingsController savingsController(budget, savingsRepository);
+    QuickAddController quickController(budget, expenseController);
+    MainWindow window(termController, expenseController, statusController, savingsController, quickController, budget.hasTerm());
     window.show();
     return app.exec();
 }

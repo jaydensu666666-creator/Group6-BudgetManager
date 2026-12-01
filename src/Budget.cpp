@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <QUuid>
 
 #include "Money.h"
 
@@ -51,6 +52,10 @@ TermError Budget::setTerm(double newReceived, double newSavings,
     // must not silently push this term's expenses out of the dates.
     const bool startingNewTerm = hasTerm() && newStart >= nextTransferDate;
     if (!startingNewTerm) {
+        for (const auto& income : incomes) {
+            if (income.termKey == termKey && !fitsTerm(income.date, newStart, newNextTransfer))
+                return TermError::IncomeOutsideTerm;
+        }
         for (const Expense& expense : expenses) {
             if (!fitsTerm(expense.date, newStart, newNextTransfer)) {
                 return TermError::ExpensesOutsideTerm;
@@ -58,11 +63,15 @@ TermError Budget::setTerm(double newReceived, double newSavings,
         }
     }
     if (startingNewTerm) {
+        pastSavings = Money::roundToCents(pastSavings + savingsAmount);
+        ++changeRevision;
         expenses.clear();
         lastChange.reset();
         budgetId = 0;  // the repository saves the next term as a new row
         carryOver = false;  // a new term starts without last term's leftover
     }
+    if (termKey.isEmpty() || startingNewTerm)
+        termKey = QUuid::createUuid().toString(QUuid::WithoutBraces);
     receivedAmount = Money::roundToCents(newReceived);
     savingsAmount = Money::roundToCents(newSavings);
     startDate = newStart;
@@ -120,6 +129,7 @@ ExpenseError Budget::addExpense(const Expense& expense) {
     stored.amount = Money::roundToCents(expense.amount);
     stored.description = expense.description.trimmed();
     expenses.push_back(stored);
+    ++changeRevision;
     lastChange = ExpenseChange{ExpenseChange::Type::Added, stored};
     return ExpenseError::None;
 }
@@ -141,6 +151,7 @@ ExpenseError Budget::updateExpense(const Expense& changed) {
     if (error != ExpenseError::None) {
         return error;
     }
+    ++changeRevision;
     lastChange = ExpenseChange{ExpenseChange::Type::Edited, *found};
     found->amount = Money::roundToCents(changed.amount);
     found->date = changed.date;
@@ -153,6 +164,7 @@ bool Budget::removeExpense(int expenseId) {
     if (found == expenses.end()) {
         return false;
     }
+    ++changeRevision;
     lastChange = ExpenseChange{ExpenseChange::Type::Removed, *found};
     expenses.erase(found);
     return true;
@@ -162,6 +174,7 @@ ExpenseError Budget::undoLastChange() {
     if (!lastChange) {
         return ExpenseError::NothingToUndo;
     }
+    ++changeRevision;
     const ExpenseChange change = *lastChange;
     lastChange.reset();  // one step of undo: this change is used up either way
     const Expense& before = change.before;
@@ -254,7 +267,7 @@ double Budget::totalBetween(const QDate& from, const QDate& before) const {
 }
 
 double Budget::getSpendableAmount() const {
-    return Money::roundToCents(receivedAmount - savingsAmount);
+    return Money::roundToCents(receivedAmount - savingsAmount + extraSpendable());
 }
 
 double Budget::getTotalExpenses() const {
@@ -355,4 +368,65 @@ double Budget::leftToSpendThisWeek(const QDate& today) const {
     const double left = weeklyAllowance(today) - spentThisWeek(today);
     // Never promise more than the money actually left in the term.
     return Money::roundToCents(std::min(left, getRemainingBudget()));
+}
+
+// Rebuild shortcuts from current purchases so edits, removals and undo are reflected.
+std::vector<Expense> Budget::frequentExpenses(int limit) const {
+    if (limit <= 0) return {};
+    struct Group { Expense newest; int count; };
+    std::vector<Group> groups;
+    for (const auto& expense : termExpensesNewestFirst()) {
+        auto found = std::find_if(groups.begin(), groups.end(), [&](const Group& group) {
+            return group.newest.amount == expense.amount &&
+                   group.newest.description == expense.description;
+        });
+        if (found == groups.end()) groups.push_back({expense, 1});
+        else ++found->count;
+    }
+    std::sort(groups.begin(), groups.end(), [](const Group& a, const Group& b) {
+        if (a.count != b.count) return a.count > b.count;
+        if (a.newest.date != b.newest.date) return a.newest.date > b.newest.date;
+        return a.newest.id > b.newest.id;
+    });
+    std::vector<Expense> result;
+    for (const auto& group : groups) {
+        if (result.size() >= static_cast<std::size_t>(limit)) break;
+        result.push_back(group.newest);
+    }
+    return result;
+}
+
+bool Budget::isInTerm(const QDate& date) const {
+    return fitsTerm(date, startDate, nextTransferDate);
+}
+
+SavingsError Budget::addIncome(const Income& income) {
+    if (!hasTerm()) return SavingsError::NoTerm;
+    if (!std::isfinite(income.amount) || income.amount > Money::MAX_AMOUNT || Money::roundToCents(income.amount) <= 0)
+        return SavingsError::InvalidAmount;
+    if (!income.date.isValid() || !isInTerm(income.date)) return SavingsError::InvalidDate;
+    if (income.description.trimmed().size() > MAX_DESCRIPTION_LENGTH) return SavingsError::DescriptionTooLong;
+    if (income.id <= 0) return SavingsError::DuplicateId;
+    for (const auto& item : incomes) if (item.id == income.id) return SavingsError::DuplicateId;
+    Income stored = income;
+    stored.amount = Money::roundToCents(stored.amount);
+    stored.description = stored.description.trimmed();
+    stored.termKey = termKey;
+    incomes.push_back(stored);
+    return SavingsError::None;
+}
+int Budget::nextIncomeId() const {
+    int highest = 0;
+    for (const auto& item : incomes) highest = std::max(highest, item.id);
+    return highest + 1;
+}
+double Budget::extraSpendable() const {
+    double total = 0;
+    for (const auto& item : incomes) if (item.termKey == termKey && !item.saved) total += item.amount;
+    return Money::roundToCents(total);
+}
+double Budget::totalSaved() const {
+    double total = pastSavings + savingsAmount;
+    for (const auto& item : incomes) if (item.saved) total += item.amount;
+    return Money::roundToCents(total);
 }
