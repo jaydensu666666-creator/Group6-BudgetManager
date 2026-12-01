@@ -1,4 +1,4 @@
-# MVP - User Requirements
+# User Requirements
 
 Who this is for: a college student who lives on money their family sends once a
 term (or once a month) and wants to know how much they can spend until the next
@@ -58,3 +58,37 @@ category's share of their total spending.
 
 UR-14: The user can set, update, or remove a category spending limit for the
 current term and see how much remains or how far over the limit they are.
+
+## Extra money and the savings goal
+
+UR-15: The user should be able to record money that arrives outside the regular
+transfer (for example a gift or payment for tutoring), with its amount, date and
+a short note, and choose to spend it this term or add it to savings.
+
+UR-16: The user should be able to set a savings goal (a target amount), see how
+much is saved so far across terms, and how much is still missing.
+
+UR-17: The user should be able to see the money that came in this term and
+whether each amount was spent or saved.
+
+## Quick add
+
+UR-18: The user should be able to record a purchase they make often with one
+click, from a list of the purchases they record most, and undo that quick add if
+it was a mistake.
+
+## Starting the next term and past terms
+
+UR-19: The user should be able to start the next term in one step when the next
+transfer arrives, keeping the same money received and amount set aside, and
+choose whether what was left last term comes with it.
+
+UR-20: The user should be able to see a list of the terms they have saved, with
+the money received, spent and left in each one.
+
+## Can I afford it?
+
+UR-21: The user should be able to type a price before buying something and see
+what it would do: the money left, what is left for this week, whether the money
+still lasts until the next transfer and, if not, how much less they would need
+to spend each day.
