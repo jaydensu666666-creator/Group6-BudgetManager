@@ -73,6 +73,8 @@ QString messageFor(const TermSaveResult& result) {
         return "Some of this term's expenses would fall outside these dates. Edit or remove them first. "
                "If your next transfer came early, first set Next transfer arrives to the new start date "
                "and save, then enter the new term.";
+    case TermSaveError::IncomeOutsideTerm:
+        return "These dates would leave recorded income outside the term.";
     case TermSaveError::SaveFailed:
         return "Couldn't save your term: " + result.saveError;
     case TermSaveError::None:

@@ -7,13 +7,15 @@
 #include "AffordView.h"
 #include "CategoriesView.h"
 #include "ExpensesView.h"
-#include "ExtraMoneyView.h"
+#include "SavingsView.h"
+#include "QuickAddView.h"
 #include "StatusView.h"
 #include "TermSetupView.h"
 #include "ViewStyle.h"
 
 MainWindow::MainWindow(TermController& termController, ExpenseController& expenseController,
-                       StatusController& statusController, bool hasTerm, QWidget* parent)
+                       StatusController& statusController, SavingsController& savingsController,
+                       QuickAddController& quickController, bool hasTerm, QWidget* parent)
     : QWidget(parent) {
     setWindowTitle("Group 6 - Budget Manager");
     resize(560, 620);
@@ -30,7 +32,8 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
     // The pages for the final project features. They are empty for now; each
     // feature fills its own page, so the tab order does not change again.
     categoriesView = new CategoriesView;
-    extraMoneyView = new ExtraMoneyView;
+    extraMoneyView = new SavingsView(savingsController);
+    quickAddView = new QuickAddView(quickController);
     affordView = new AffordView;
 
     tabs = new QTabWidget;
@@ -40,6 +43,7 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
     tabs->addTab(statusView, "Where I stand");
     tabs->addTab(categoriesView, "Where it goes");
     tabs->addTab(extraMoneyView, "Extra money");
+    tabs->addTab(quickAddView, "Quick add");
     tabs->addTab(affordView, "Can I afford it?");
 
     QVBoxLayout* layout = new QVBoxLayout(this);
@@ -47,13 +51,15 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
     layout->addWidget(subtitle);
     layout->addWidget(tabs);
 
+    connect(extraMoneyView, &SavingsView::changed, this, &MainWindow::refreshAll);
+    connect(quickAddView, &QuickAddView::changed, this, &MainWindow::refreshAll);
     connect(expensesView, &ExpensesView::changed, this, &MainWindow::refreshAll);
     connect(termSetupView, &TermSetupView::changed, this, &MainWindow::refreshAll);
     connect(statusView, &StatusView::setUpTermRequested, this,
             [this]() { tabs->setCurrentWidget(termSetupView); });
     // The home page depends on today's date, so redraw it whenever it is opened
     // (the app may have been left open past midnight or into a new week).
-    connect(tabs, &QTabWidget::currentChanged, statusView, &StatusView::refresh);
+    connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::refreshAll);
 
     // A first-time user has nothing to look at yet, so start them on setup;
     // otherwise open on the page they came to check (S-17).
@@ -68,4 +74,6 @@ void MainWindow::refreshAll() {
     statusView->refresh();
     expensesView->refresh();
     termSetupView->refresh();
+    extraMoneyView->refresh();
+    quickAddView->refresh();
 }

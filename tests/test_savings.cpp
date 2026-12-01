@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "Budget.h"
 #include "BudgetRepository.h"
+#include "Database.h"
 #include "SavingsController.h"
 #include <QTemporaryDir>
 #include <QSqlDatabase>
@@ -85,27 +86,27 @@ TEST_CASE("A new term keeps savings but does not bring old extra spending money 
 TEST_CASE("Income savings and goal survive reopening and term changes") {
     QTemporaryDir dir; REQUIRE(dir.isValid()); QString path=dir.filePath("budget.db");
     {
-        BudgetRepository repo(path); REQUIRE(repo.isOpen()); auto b=term(); REQUIRE(repo.saveTerm(b));
+        Database database(path); BudgetRepository repo(database); REQUIRE(repo.isOpen()); auto b=term(); REQUIRE(repo.saveTerm(b));
         SavingsRepository storage(repo); SavingsController c(b,storage);
         REQUIRE(c.addIncome("$1,200.50",QDate(2026,11,10),"gift",false)==SavingsResult::Success);
         REQUIRE(c.addIncome("50",QDate(2026,11,10),"saved",true)==SavingsResult::Success);
         REQUIRE(c.setGoal("1000")==SavingsResult::Success);
     }
     {
-        BudgetRepository repo(path); auto loaded=repo.load(); REQUIRE(loaded); auto b=*loaded;
+        Database database(path); BudgetRepository repo(database); auto loaded=repo.load(); REQUIRE(loaded); auto b=*loaded;
         CHECK(b.getRemainingBudget()==doctest::Approx(1600.50));
         CHECK(b.totalSaved()==doctest::Approx(150)); CHECK(b.goal.target==1000);
         REQUIRE(b.setTerm(500,20,QDate(2026,12,1),QDate(2027,1,1))==TermError::None);
         REQUIRE(repo.saveTerm(b));
     }
     {
-        BudgetRepository repo(path); auto b=repo.load(); REQUIRE(b);
+        Database database(path); BudgetRepository repo(database); auto b=repo.load(); REQUIRE(b);
         CHECK(b->extraSpendable()==0); CHECK(b->totalSaved()==doctest::Approx(170));
         CHECK(b->goal.target==1000); CHECK(b->getIncomes().size()==2);
     }
 }
 TEST_CASE("Controller rejects malformed input and rolls back when saving fails") {
-    BudgetRepository repo(":memory:"); auto b=term(); REQUIRE(repo.saveTerm(b));
+    Database database(":memory:"); BudgetRepository repo(database); auto b=term(); REQUIRE(repo.saveTerm(b));
     SavingsRepository storage(repo); SavingsController c(b,storage);
     CHECK(c.addIncome("1e5",QDate(2026,11,10),"",false)==SavingsResult::InvalidAmount);
     CHECK(c.setGoal("12,50")==SavingsResult::InvalidAmount);
@@ -115,7 +116,7 @@ TEST_CASE("Controller rejects malformed input and rolls back when saving fails")
     CHECK(c.setGoal("100")==SavingsResult::SaveFailed); CHECK(b.goal.target==0);
 }
 TEST_CASE("Savings changes require a configured term") {
-    Budget b; BudgetRepository repo(":memory:"); SavingsRepository storage(repo); SavingsController c(b,storage);
+    Budget b; Database database(":memory:"); BudgetRepository repo(database); SavingsRepository storage(repo); SavingsController c(b,storage);
     CHECK(c.addIncome("10",QDate::currentDate(),"",false)==SavingsResult::NoTerm);
     CHECK(c.setGoal("100")==SavingsResult::NoTerm);
 }
@@ -138,7 +139,7 @@ TEST_CASE("An existing MVP database is upgraded without losing its expense or te
     QSqlDatabase::removeDatabase("legacy_savings_test");
     QString key;
     {
-        BudgetRepository repo(path);
+        Database database(path); BudgetRepository repo(database);
         REQUIRE(repo.isOpen());
         auto b = repo.load();
         REQUIRE(b);
@@ -152,7 +153,7 @@ TEST_CASE("An existing MVP database is upgraded without losing its expense or te
         CHECK(b->extraSpendable() == doctest::Approx(12.35));
     }
     {
-        BudgetRepository repo(path);
+        Database database(path); BudgetRepository repo(database);
         auto b = repo.load();
         REQUIRE(b);
         CHECK(b->getTermKey() == key);
@@ -171,4 +172,27 @@ TEST_CASE("Editing the current term cannot leave recorded income outside its dat
     CHECK(b.getTermKey() == key);
     CHECK(b.getStartDate() == QDate(2026,11,1));
     CHECK(b.getRemainingBudget() == 450);
+}
+
+TEST_CASE("Saving a term rolls back its row if saving the goal fails") {
+    Database database(":memory:");
+    BudgetRepository repo(database);
+    auto b = term();
+    REQUIRE(repo.saveTerm(b));
+    const auto id = b.getBudgetId();
+    const auto key = b.getTermKey();
+    QSqlQuery query(database.connection());
+    REQUIRE(query.exec("CREATE TRIGGER reject_goal BEFORE UPDATE ON savings_goal BEGIN SELECT RAISE(ABORT, 'goal rejected'); END"));
+    REQUIRE(b.setTerm(700, 100, QDate(2026,11,1), QDate(2026,12,1)) == TermError::None);
+    CHECK_FALSE(repo.saveTerm(b));
+    CHECK(b.getBudgetId() == id);
+    CHECK(b.getTermKey() == key);
+    auto loaded = repo.load();
+    REQUIRE(loaded);
+    CHECK(loaded->getReceivedAmount() == 500);
+    REQUIRE(query.exec("DROP TRIGGER reject_goal"));
+    REQUIRE(repo.saveTerm(b));
+    loaded = repo.load();
+    REQUIRE(loaded);
+    CHECK(loaded->getReceivedAmount() == 700);
 }

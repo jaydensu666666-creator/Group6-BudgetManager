@@ -6,8 +6,11 @@
 
 #include <QDate>
 #include <QString>
+#include <QtGlobal>
 
 #include "Expense.h"
+#include "Income.h"
+#include "SavingsGoal.h"
 
 // Why a term setup was rejected. The controller turns each one into a message.
 enum class TermError {
@@ -19,6 +22,7 @@ enum class TermError {
     MissingDate,
     TransferNotAfterStart,
     ExpensesOutsideTerm,
+    IncomeOutsideTerm,
 };
 
 // Why an expense change was rejected (S-6 in SPECIFICATIONS.md lists the rules).
@@ -100,6 +104,8 @@ public:
     std::optional<Expense> findExpense(int expenseId) const;
     const std::vector<Expense>& getExpenses() const { return expenses; }  // this term
     std::vector<Expense> termExpensesNewestFirst() const;
+    std::vector<Expense> frequentExpenses(int limit = 5) const;
+    quint64 getChangeRevision() const { return changeRevision; }
     // Highest id in this term plus one. Purchase ids have to be unique across
     // every term, so the app asks BudgetRepository for the id of a new purchase;
     // this one is for a model used on its own (the walking skeleton and the tests).
@@ -108,6 +114,17 @@ public:
     // not started yet. After the term ends it stays today, so the user is told to
     // start the next term instead of a purchase landing in the old one.
     QDate suggestedExpenseDate(const QDate& today) const;
+
+    QString getTermKey() const { return termKey; }
+    void restoreTermKey(const QString& key) { termKey = key; }
+    SavingsError addIncome(const Income& income);
+    const std::vector<Income>& getIncomes() const { return incomes; }
+    void loadIncome(const Income& income) { incomes.push_back(income); }
+    int nextIncomeId() const;
+    double extraSpendable() const;
+    double totalSaved() const;
+    void setPastSavings(double amount) { pastSavings = amount; }
+    SavingsGoal goal;
 
     // Checking where they stand
     double getSpendableAmount() const;  // received minus savings
@@ -125,6 +142,10 @@ public:
     double leftToSpendThisWeek(const QDate& today) const;
 
 private:
+    QString termKey;
+    std::vector<Income> incomes;
+    double pastSavings = 0;
+    bool isInTerm(const QDate& date) const;
     int budgetId = 0;
     double receivedAmount = 0.0;
     double savingsAmount = 0.0;
@@ -133,6 +154,7 @@ private:
     bool carryOver = false;
     std::vector<Expense> expenses;
     std::optional<ExpenseChange> lastChange;
+    quint64 changeRevision = 0;
 
     // Sum of expenses dated from `from` up to but not including `before`.
     // An invalid date means "no limit" on that side.

@@ -8,6 +8,19 @@
 #include "Money.h"
 #include "ViewStyle.h"
 
+namespace {
+QString quickAddError(const ExpenseActionResult& result) {
+    switch (result.error) {
+    case ExpenseActionError::SaveFailed: return "Couldn't save: " + result.saveError;
+    case ExpenseActionError::NoTerm: return "Set up a term first.";
+    case ExpenseActionError::InvalidDate: return "Choose a valid purchase date.";
+    case ExpenseActionError::BeforeTermStart: return "This date is before the term starts.";
+    case ExpenseActionError::OnOrAfterNextTransfer: return "Start the next term before adding this purchase.";
+    default: return QString();
+    }
+}
+}
+
 QuickAddView::QuickAddView(QuickAddController& controller) : controller(controller) {
     auto layout = new QVBoxLayout(this);
     layout->setSpacing(14);
@@ -35,7 +48,7 @@ QuickAddView::QuickAddView(QuickAddController& controller) : controller(controll
     connect(undoButton, &QPushButton::clicked, this, [this] {
         auto result = this->controller.undo();
         message->setText(result.ok ? "Purchase removed. Your balance has been restored."
-            : (result.message.isEmpty() ? "That quick add can no longer be undone." : result.message));
+            : (quickAddError(result).isEmpty() ? "That quick add can no longer be undone." : quickAddError(result)));
         message->setStyleSheet(ViewStyle::messageStyle(result.ok));
         if (result.ok) emit changed();
     });
@@ -68,7 +81,7 @@ void QuickAddView::refresh() {
             const auto result = controller.add(id, QDate::currentDate());
             message->setText(result.ok
                 ? "Added " + Money::format(amount) + " for " + description + " today."
-                : (result.message.isEmpty() ? "That shortcut is no longer available. Refresh the list." : result.message));
+                : (quickAddError(result).isEmpty() ? "That shortcut is no longer available. Refresh the list." : quickAddError(result)));
             message->setStyleSheet(ViewStyle::messageStyle(result.ok));
             if (result.ok) emit changed();
         });

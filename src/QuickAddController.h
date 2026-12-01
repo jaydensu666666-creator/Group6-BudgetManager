@@ -7,9 +7,9 @@ class QuickAddController {
 public:
     QuickAddController(Budget& budget, ExpenseController& expenses) : budget(budget), expenses(expenses) {}
     std::vector<Expense> choices() const { return budget.frequentExpenses(); }
-    ActionResult add(int expenseId, const QDate& today);
+    ExpenseActionResult add(int expenseId, const QDate& today);
     bool canUndo() const;
-    ActionResult undo();
+    ExpenseActionResult undo();
 private:
     std::optional<int> lastQuickExpenseId;
     quint64 lastQuickRevision = 0;

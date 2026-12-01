@@ -24,6 +24,8 @@ TermSaveError toSaveError(TermError error) {
         return TermSaveError::TransferNotAfterStart;
     case TermError::ExpensesOutsideTerm:
         return TermSaveError::ExpensesOutsideTerm;
+    case TermError::IncomeOutsideTerm:
+        return TermSaveError::IncomeOutsideTerm;
     case TermError::None:
         break;
     }

@@ -2,7 +2,15 @@
 
 #include <QLocale>
 
-ActionResult QuickAddController::add(int expenseId, const QDate& today) {
+namespace {
+ExpenseActionResult unavailable(ExpenseActionError error) {
+    ExpenseActionResult result;
+    result.error = error;
+    return result;
+}
+}
+
+ExpenseActionResult QuickAddController::add(int expenseId, const QDate& today) {
     for (const auto& item : choices()) {
         if (item.id != expenseId) continue;
         auto result = expenses.addExpense(QLocale::c().toString(item.amount, 'f', 2), today, item.description);
@@ -12,7 +20,7 @@ ActionResult QuickAddController::add(int expenseId, const QDate& today) {
         }
         return result;
     }
-    return ActionResult::failure(QString());
+    return unavailable(ExpenseActionError::NotFound);
 }
 
 bool QuickAddController::canUndo() const {
@@ -21,8 +29,8 @@ bool QuickAddController::canUndo() const {
            change->before.id == *lastQuickExpenseId;
 }
 
-ActionResult QuickAddController::undo() {
-    if (!canUndo()) return ActionResult::failure(QString());
+ExpenseActionResult QuickAddController::undo() {
+    if (!canUndo()) return unavailable(ExpenseActionError::NothingToUndo);
     auto result = expenses.undoLastChange();
     if (result.ok) lastQuickExpenseId.reset();
     return result;

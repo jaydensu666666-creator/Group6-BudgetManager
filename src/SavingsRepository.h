@@ -7,7 +7,7 @@ class SavingsRepository {
 public:
     explicit SavingsRepository(BudgetRepository& repository);
     bool initialize();
-    bool save(const Budget& budget);
+    bool save(const Budget& budget, bool ownTransaction = true);
     bool load(Budget& budget);
     QString lastError() const { return error; }
 private:

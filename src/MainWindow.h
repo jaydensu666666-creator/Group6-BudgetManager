@@ -8,7 +8,10 @@ class AffordView;
 class CategoriesView;
 class ExpenseController;
 class ExpensesView;
-class ExtraMoneyView;
+class SavingsView;
+class QuickAddView;
+class SavingsController;
+class QuickAddController;
 class StatusController;
 class StatusView;
 class TermController;
@@ -20,7 +23,8 @@ class MainWindow : public QWidget {
     Q_OBJECT
 public:
     MainWindow(TermController& termController, ExpenseController& expenseController,
-               StatusController& statusController, bool hasTerm, QWidget* parent = nullptr);
+               StatusController& statusController, SavingsController& savingsController,
+               QuickAddController& quickController, bool hasTerm, QWidget* parent = nullptr);
 
 private slots:
     void refreshAll();
@@ -31,7 +35,8 @@ private:
     ExpensesView* expensesView;
     TermSetupView* termSetupView;
     CategoriesView* categoriesView;
-    ExtraMoneyView* extraMoneyView;
+    SavingsView* extraMoneyView;
+    QuickAddView* quickAddView;
     AffordView* affordView;
 };
 

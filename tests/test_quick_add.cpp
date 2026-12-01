@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "Budget.h"
 #include "BudgetRepository.h"
+#include "Database.h"
 #include "ExpenseController.h"
 #include "QuickAddController.h"
 #include <QSqlQuery>
@@ -27,7 +28,7 @@ TEST_CASE("Same note with a different amount is a separate shortcut and the list
     CHECK(b.frequentExpenses().size()==5); CHECK(b.frequentExpenses()[0].amount==7);
 }
 TEST_CASE("Quick add saves a new purchase for the supplied day and can be undone") {
-    auto b=quickTerm(); BudgetRepository repo(":memory:"); REQUIRE(repo.saveTerm(b));
+    auto b=quickTerm(); Database database(":memory:"); BudgetRepository repo(database); REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b,repo); QuickAddController quick(b,expenses);
     REQUIRE(expenses.addExpense("5",QDate(2026,11,10),"coffee").ok);
     REQUIRE(quick.add(1,QDate(2026,11,15)).ok);
@@ -36,7 +37,7 @@ TEST_CASE("Quick add saves a new purchase for the supplied day and can be undone
     REQUIRE(expenses.undoLastChange().ok); CHECK(repo.totalSpent()==5); CHECK(b.getTotalExpenses()==5);
 }
 TEST_CASE("Quick add refuses stale shortcuts invalid days and ended terms") {
-    auto b=quickTerm(); BudgetRepository repo(":memory:"); REQUIRE(repo.saveTerm(b));
+    auto b=quickTerm(); Database database(":memory:"); BudgetRepository repo(database); REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b,repo); QuickAddController quick(b,expenses);
     CHECK(quick.choices().empty()); CHECK_FALSE(quick.add(99,QDate(2026,11,10)).ok);
     REQUIRE(expenses.addExpense("5",QDate(2026,11,10),"").ok);
@@ -46,7 +47,7 @@ TEST_CASE("Quick add refuses stale shortcuts invalid days and ended terms") {
     CHECK_FALSE(quick.add(1,QDate(2026,11,15)).ok);
 }
 TEST_CASE("Quick add failures preserve the balance and previous undo step") {
-    auto b=quickTerm(); BudgetRepository repo(":memory:"); REQUIRE(repo.saveTerm(b));
+    auto b=quickTerm(); Database database(":memory:"); BudgetRepository repo(database); REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b,repo); QuickAddController quick(b,expenses);
     REQUIRE(expenses.addExpense("5",QDate(2026,11,10),"coffee").ok);
     QSqlQuery query(QSqlDatabase::database(repo.databaseConnection())); REQUIRE(query.exec("PRAGMA query_only=ON"));
@@ -54,7 +55,7 @@ TEST_CASE("Quick add failures preserve the balance and previous undo step") {
     CHECK(b.getTotalExpenses()==5); REQUIRE(b.getLastChange()); CHECK(b.getLastChange()->before.id==1);
 }
 TEST_CASE("Quick add is rebuilt from saved purchases after reopening") {
-    auto b=quickTerm(); BudgetRepository repo(":memory:"); REQUIRE(repo.saveTerm(b));
+    auto b=quickTerm(); Database database(":memory:"); BudgetRepository repo(database); REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b,repo); REQUIRE(expenses.addExpense("10",QDate(2026,11,10),"lunch").ok);
     auto loaded=repo.load(); REQUIRE(loaded);
     CHECK(loaded->frequentExpenses().size()==1);
@@ -64,7 +65,7 @@ TEST_CASE("Quick add is rebuilt from saved purchases after reopening") {
 
 TEST_CASE("Editing removing and undoing purchases rebuilds the shortcuts") {
     auto b = quickTerm();
-    BudgetRepository repo(":memory:");
+    Database database(":memory:"); BudgetRepository repo(database);
     REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b, repo);
     QuickAddController quick(b, expenses);
@@ -84,7 +85,7 @@ TEST_CASE("Editing removing and undoing purchases rebuilds the shortcuts") {
 
 TEST_CASE("Quick add can be undone directly once and cannot undo another page's change") {
     auto b = quickTerm();
-    BudgetRepository repo(":memory:");
+    Database database(":memory:"); BudgetRepository repo(database);
     REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b, repo);
     QuickAddController quick(b, expenses);
@@ -107,7 +108,7 @@ TEST_CASE("Quick add can be undone directly once and cannot undo another page's 
 
 TEST_CASE("A failed direct undo keeps the quick purchase and permits retry") {
     auto b = quickTerm();
-    BudgetRepository repo(":memory:");
+    Database database(":memory:"); BudgetRepository repo(database);
     REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b, repo);
     QuickAddController quick(b, expenses);
@@ -125,7 +126,7 @@ TEST_CASE("A failed direct undo keeps the quick purchase and permits retry") {
 
 TEST_CASE("Reusing an expense id does not let quick add undo a different operation") {
     auto b = quickTerm();
-    BudgetRepository repo(":memory:");
+    Database database(":memory:"); BudgetRepository repo(database);
     REQUIRE(repo.saveTerm(b));
     ExpenseController expenses(b, repo);
     QuickAddController quick(b, expenses);
