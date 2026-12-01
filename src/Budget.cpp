@@ -156,6 +156,7 @@ ExpenseError Budget::updateExpense(const Expense& changed) {
     found->amount = Money::roundToCents(changed.amount);
     found->date = changed.date;
     found->description = changed.description.trimmed();
+    found->categoryId = changed.categoryId;
     return ExpenseError::None;
 }
 
@@ -378,7 +379,8 @@ std::vector<Expense> Budget::frequentExpenses(int limit) const {
     for (const auto& expense : termExpensesNewestFirst()) {
         auto found = std::find_if(groups.begin(), groups.end(), [&](const Group& group) {
             return group.newest.amount == expense.amount &&
-                   group.newest.description == expense.description;
+                   group.newest.description == expense.description &&
+                   group.newest.categoryId == expense.categoryId;
         });
         if (found == groups.end()) groups.push_back({expense, 1});
         else ++found->count;

@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "CategoryController.h"
 #include "Money.h"
 #include "ViewStyle.h"
 
@@ -21,7 +22,8 @@ QString quickAddError(const ExpenseActionResult& result) {
 }
 }
 
-QuickAddView::QuickAddView(QuickAddController& controller) : controller(controller) {
+QuickAddView::QuickAddView(QuickAddController& controller, const CategoryController& categories)
+    : controller(controller), categories(categories) {
     auto layout = new QVBoxLayout(this);
     layout->setSpacing(14);
     auto title = new QLabel("Quick add");
@@ -72,7 +74,7 @@ void QuickAddView::refresh() {
     }
     for (const auto& item : choices) {
         const QString description = item.description.isEmpty() ? "Purchase" : item.description;
-        auto button = new QPushButton("+ Record " + Money::format(item.amount) + "  ·  " + description);
+        auto button = new QPushButton("+ Record " + Money::format(item.amount) + "  ·  " + description + "  ·  " + categories.categoryName(item.categoryId));
         button->setMinimumHeight(48);
         button->setStyleSheet("text-align: left; padding-left: 14px; font-size: 15px;");
         button->setToolTip("Add one purchase for today: " + Money::format(item.amount) + " for " + description);

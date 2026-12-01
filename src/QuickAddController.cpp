@@ -13,7 +13,7 @@ ExpenseActionResult unavailable(ExpenseActionError error) {
 ExpenseActionResult QuickAddController::add(int expenseId, const QDate& today) {
     for (const auto& item : choices()) {
         if (item.id != expenseId) continue;
-        auto result = expenses.addExpense(QLocale::c().toString(item.amount, 'f', 2), today, item.description);
+        auto result = expenses.addExpense(QLocale::c().toString(item.amount, 'f', 2), today, item.description, item.categoryId);
         if (result.ok) {
             lastQuickExpenseId = budget.getLastChange()->before.id;
             lastQuickRevision = budget.getChangeRevision();

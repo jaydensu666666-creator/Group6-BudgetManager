@@ -1,6 +1,8 @@
 #ifndef EXPENSE_H
 #define EXPENSE_H
 
+#include <optional>
+
 #include <QDate>
 #include <QString>
 
@@ -11,6 +13,7 @@ struct Expense {
     double amount = 0.0;
     QDate date;
     QString description;
+    std::optional<int> categoryId = std::nullopt;
 };
 
 #endif

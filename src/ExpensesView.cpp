@@ -1,5 +1,6 @@
 #include "ExpensesView.h"
 
+#include <QComboBox>
 #include <QDateEdit>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -11,13 +12,14 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "CategoryController.h"
 #include "ExpenseController.h"
 #include "Money.h"
 #include "ViewStyle.h"
 
 namespace {
 
-enum Column { DATE_COLUMN, DESCRIPTION_COLUMN, AMOUNT_COLUMN, COLUMN_COUNT };
+enum Column { DATE_COLUMN, DESCRIPTION_COLUMN, CATEGORY_COLUMN, AMOUNT_COLUMN, COLUMN_COUNT };
 
 const char* const NO_TERM_MESSAGE = "Set up your term first on the Term setup tab.";
 
@@ -114,8 +116,8 @@ QString undoLabel(const std::optional<ExpenseChange::Type>& type) {
 
 }  // namespace
 
-ExpensesView::ExpensesView(ExpenseController& controller, QWidget* parent)
-    : QWidget(parent), controller(controller) {
+ExpensesView::ExpensesView(ExpenseController& controller, const CategoryController& categories, QWidget* parent)
+    : QWidget(parent), controller(controller), categories(categories) {
     // No input validator on purpose: a validator silently drops keys like "-" or "$",
     // so "-5" would turn into 5. The controller reads the text and says what is wrong.
     amountInput = new QLineEdit;
@@ -146,6 +148,11 @@ ExpensesView::ExpensesView(ExpenseController& controller, QWidget* parent)
     form->addRow("Amount ($)", amountInput);
     form->addRow("Date", dateInput);
     form->addRow("Description", descriptionInput);
+    categoryInput = new QComboBox;
+    for (const auto& category : categories.categories()) {
+        categoryInput->addItem(category.name, category.id);
+    }
+    form->addRow("Category", categoryInput);
 
     QHBoxLayout* formButtons = new QHBoxLayout;
     formButtons->addWidget(submitButton);
@@ -158,9 +165,10 @@ ExpensesView::ExpensesView(ExpenseController& controller, QWidget* parent)
 
     table = new QTableWidget(0, COLUMN_COUNT);
     table->setObjectName("expenseTable");
-    table->setHorizontalHeaderLabels({"Date", "Description", "Amount"});
+    table->setHorizontalHeaderLabels({"Date", "Description", "Category", "Amount"});
     table->horizontalHeader()->setSectionResizeMode(DATE_COLUMN, QHeaderView::ResizeToContents);
     table->horizontalHeader()->setSectionResizeMode(DESCRIPTION_COLUMN, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(CATEGORY_COLUMN, QHeaderView::ResizeToContents);
     table->horizontalHeader()->setSectionResizeMode(AMOUNT_COLUMN, QHeaderView::ResizeToContents);
     table->verticalHeader()->setVisible(false);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -208,7 +216,8 @@ ExpensesView::ExpensesView(ExpenseController& controller, QWidget* parent)
 void ExpensesView::refresh() {
     const bool hasTerm = controller.hasTerm();
     for (QWidget* input : {static_cast<QWidget*>(amountInput), static_cast<QWidget*>(dateInput),
-                           static_cast<QWidget*>(descriptionInput), static_cast<QWidget*>(submitButton)}) {
+                           static_cast<QWidget*>(descriptionInput), static_cast<QWidget*>(categoryInput),
+                           static_cast<QWidget*>(submitButton)}) {
         input->setEnabled(hasTerm);
     }
     if (!hasTerm) {
@@ -232,6 +241,7 @@ void ExpensesView::refresh() {
         amountItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         table->setItem(row, DATE_COLUMN, dateItem);
         table->setItem(row, DESCRIPTION_COLUMN, new QTableWidgetItem(expense.description));
+        table->setItem(row, CATEGORY_COLUMN, new QTableWidgetItem(categories.categoryName(expense.categoryId)));
         table->setItem(row, AMOUNT_COLUMN, amountItem);
     }
     table->clearSelection();
@@ -250,10 +260,15 @@ int ExpensesView::selectedExpenseId() const {
 }
 
 void ExpensesView::submitForm() {
+    const int selectedCategory = categoryInput->currentData().toInt();
+    const std::optional<int> categoryId = selectedCategory == categories.uncategorizedId()
+        ? std::nullopt : std::optional<int>(selectedCategory);
     const ExpenseActionResult result =
         editingId == NOT_EDITING
-            ? controller.addExpense(amountInput->text(), dateInput->date(), descriptionInput->text())
-            : controller.updateExpense(editingId, amountInput->text(), dateInput->date(), descriptionInput->text());
+            ? controller.addExpense(amountInput->text(), dateInput->date(),
+                                    descriptionInput->text(), categoryId)
+            : controller.updateExpense(editingId, amountInput->text(), dateInput->date(),
+                                    descriptionInput->text(), categoryId);
     showMessage(result.ok, messageFor(result));
     if (result.ok) {
         clearForm();
@@ -271,6 +286,7 @@ void ExpensesView::startEditingSelected() {
     amountInput->setText(QString::number(expense->amount, 'f', 2));
     dateInput->setDate(expense->date);
     descriptionInput->setText(expense->description);
+    categoryInput->setCurrentIndex(categoryInput->findData(expense->categoryId.value_or(categories.uncategorizedId())));
     submitButton->setText("Save changes");
     cancelButton->setVisible(true);
     showMessage(true, "Editing the expense. Change it and press Save changes.");
@@ -317,6 +333,7 @@ void ExpensesView::clearForm() {
     editingId = NOT_EDITING;
     amountInput->clear();
     descriptionInput->clear();
+    categoryInput->setCurrentIndex(categoryInput->findData(categories.uncategorizedId()));
     dateInput->setDate(controller.suggestedDate(QDate::currentDate()));
     submitButton->setText("Add expense");
     cancelButton->setVisible(false);

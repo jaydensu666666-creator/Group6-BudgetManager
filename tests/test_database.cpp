@@ -78,11 +78,10 @@ TEST_CASE("A term can limit each category once") {
     REQUIRE(database.isOpen());
     QSqlQuery query(database.connection());
 
-    REQUIRE(query.exec("INSERT INTO category (category_id, name) VALUES (1, 'Food')"));
     REQUIRE(query.exec("INSERT INTO budget (budget_id, total_amount, start_date, end_date,"
                        " savings_amount) VALUES (1, 1000, '2026-11-02', '2026-12-02', 0)"));
-    CHECK(query.exec("INSERT INTO budget_category VALUES (1, 1, 200)"));
-    CHECK_FALSE(query.exec("INSERT INTO budget_category VALUES (1, 1, 300)"));
+    CHECK(query.exec("INSERT INTO budget_category VALUES (1, (SELECT category_id FROM category WHERE name = 'Food'), 200)"));
+    CHECK_FALSE(query.exec("INSERT INTO budget_category VALUES (1, (SELECT category_id FROM category WHERE name = 'Food'), 300)"));
 }
 
 // wrong case: a purchase can point at a real category or at none, but not at a
@@ -93,13 +92,12 @@ TEST_CASE("A purchase needs a real category, not a made-up id") {
     REQUIRE(database.isOpen());
     QSqlQuery query(database.connection());
 
-    REQUIRE(query.exec("INSERT INTO category (category_id, name) VALUES (1, 'Food')"));
     REQUIRE(query.exec("INSERT INTO budget (budget_id, total_amount, start_date, end_date,"
                        " savings_amount) VALUES (1, 1000, '2026-11-02', '2026-12-02', 0)"));
     CHECK(query.exec("INSERT INTO expense (expense_id, budget_id, amount, date, description)"
                      " VALUES (1, 1, 40, '2026-11-03', 'Groceries')"));
     CHECK(query.exec("INSERT INTO expense (expense_id, budget_id, amount, date, description, category_id)"
-                     " VALUES (2, 1, 10, '2026-11-04', 'Snack', 1)"));
+                     " VALUES (2, 1, 10, '2026-11-04', 'Snack', (SELECT category_id FROM category WHERE name = 'Food'))"));
     CHECK_FALSE(query.exec("INSERT INTO expense (expense_id, budget_id, amount, date, description, category_id)"
                            " VALUES (3, 1, 10, '2026-11-05', 'Ghost', 99)"));
 }
@@ -140,7 +138,11 @@ TEST_CASE("An M2 database file gets the new columns and keeps its saved term") {
     // Nothing the user had saved is lost.
     CHECK(rowCount(database, Database::BUDGET_TABLE) == 1);
     CHECK(rowCount(database, Database::EXPENSE_TABLE) == 1);
-    CHECK(rowCount(database, Database::CATEGORY_TABLE) == 0);
+    CHECK(rowCount(database, Database::CATEGORY_TABLE) == 7);
+    QSqlQuery purchase(database.connection());
+    REQUIRE(purchase.exec("SELECT category_id FROM expense WHERE expense_id = 1"));
+    REQUIRE(purchase.next());
+    CHECK(purchase.isNull(0));
 }
 
 // wrong case: a file that is not a database is reported, not treated as empty

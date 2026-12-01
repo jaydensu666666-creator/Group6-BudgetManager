@@ -155,5 +155,9 @@ bool Database::migrate() {
             "ALTER TABLE expense ADD COLUMN category_id INTEGER REFERENCES category(category_id)")) {
         return false;
     }
-    return true;
+    return runStatement(
+        "WITH defaults(name) AS (VALUES ('Food'), ('Transport'), ('Housing'), ('School'),"
+        " ('Entertainment'), ('Other'), ('Uncategorized'))"
+        " INSERT INTO category (name) SELECT name FROM defaults"
+        " WHERE NOT EXISTS (SELECT 1 FROM category WHERE category.name = defaults.name)");
 }

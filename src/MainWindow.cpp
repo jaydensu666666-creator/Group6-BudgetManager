@@ -15,7 +15,7 @@
 
 MainWindow::MainWindow(TermController& termController, ExpenseController& expenseController,
                        StatusController& statusController, SavingsController& savingsController,
-                       QuickAddController& quickController, bool hasTerm, QWidget* parent)
+                       QuickAddController& quickController, CategoryController& categoryController, bool hasTerm, QWidget* parent)
     : QWidget(parent) {
     setWindowTitle("Group 6 - Budget Manager");
     resize(560, 620);
@@ -27,13 +27,11 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
     subtitle->setStyleSheet("color: " + ViewStyle::MUTED_COLOR + ";");
 
     statusView = new StatusView(statusController);
-    expensesView = new ExpensesView(expenseController);
+    expensesView = new ExpensesView(expenseController, categoryController);
     termSetupView = new TermSetupView(termController);
-    // The pages for the final project features. They are empty for now; each
-    // feature fills its own page, so the tab order does not change again.
-    categoriesView = new CategoriesView;
+    categoriesView = new CategoriesView(categoryController);
     extraMoneyView = new SavingsView(savingsController);
-    quickAddView = new QuickAddView(quickController);
+    quickAddView = new QuickAddView(quickController, categoryController);
     affordView = new AffordView;
 
     tabs = new QTabWidget;
@@ -73,6 +71,7 @@ MainWindow::MainWindow(TermController& termController, ExpenseController& expens
 void MainWindow::refreshAll() {
     statusView->refresh();
     expensesView->refresh();
+    categoriesView->refresh();
     termSetupView->refresh();
     extraMoneyView->refresh();
     quickAddView->refresh();
