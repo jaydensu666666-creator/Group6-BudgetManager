@@ -1,5 +1,7 @@
 #include "TermController.h"
 
+#include <algorithm>
+
 #include "Budget.h"
 #include "BudgetRepository.h"
 #include "Money.h"
@@ -87,7 +89,62 @@ TermInfo TermController::currentTerm(const QDate& today) const {
     info.termOver = budget.isTermOver(today);
     info.receivedAmount = budget.getReceivedAmount();
     info.savingsAmount = budget.getSavingsAmount();
+    info.remainingAmount = budget.getRemainingBudget();
     info.startDate = budget.getStartDate();
     info.nextTransferDate = budget.getNextTransferDate();
     return info;
+}
+
+NextTermResult TermController::startNextTerm(bool carryOver, const QDate& today) {
+    NextTermResult result;
+    if (!budget.hasTerm()) {
+        result.error = TermSaveError::NoTerm;
+        return result;
+    }
+    if (!budget.isTermOver(today)) {
+        result.error = TermSaveError::TransferNotArrived;
+        result.currentTermEnd = budget.getNextTransferDate().addDays(-1);
+        result.nextTransferDate = budget.getNextTransferDate();
+        return result;
+    }
+
+    const Budget before = budget;
+    // What is left last term, worked out the same way BudgetRepository does when
+    // it loads the term again, so the number stays the same after a restart.
+    const double carryAmount = std::max(
+        0.0, budget.getReceivedAmount() - budget.getSavingsAmount() - budget.getTotalExpenses());
+    const int termDays =
+        std::max(1, static_cast<int>(budget.getStartDate().daysTo(budget.getNextTransferDate())));
+    const QDate newStart = budget.getNextTransferDate();
+    const QDate newNextTransfer = newStart.addDays(termDays);
+    const double received = budget.getReceivedAmount();
+    const double savingsAmount = budget.getSavingsAmount();
+
+    const TermError error = budget.setTerm(received, savingsAmount, newStart, newNextTransfer);
+    if (error != TermError::None) {
+        result.error = toSaveError(error);
+        return result;
+    }
+    budget.setCarryOver(carryOver);
+    budget.setCarriedOver(carryOver ? carryAmount : 0.0);
+    if (!repository.saveTerm(budget)) {
+        budget = before;  // keep the screen and the database telling the same story
+        result.error = TermSaveError::SaveFailed;
+        result.saveError = repository.lastError();
+        return result;
+    }
+    result.ok = true;
+    result.currentTermEnd = before.getNextTransferDate().addDays(-1);
+    result.nextTransferDate = before.getNextTransferDate();
+    result.newStartDate = budget.getStartDate();
+    result.newNextTransferDate = budget.getNextTransferDate();
+    result.receivedAmount = budget.getReceivedAmount();
+    result.savingsAmount = budget.getSavingsAmount();
+    result.carriedAmount = budget.getCarriedOver();
+    result.spendableAmount = budget.getSpendableAmount();
+    return result;
+}
+
+std::vector<TermSummary> TermController::pastTerms() {
+    return repository.loadTerms();
 }

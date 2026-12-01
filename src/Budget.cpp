@@ -69,6 +69,7 @@ TermError Budget::setTerm(double newReceived, double newSavings,
         lastChange.reset();
         budgetId = 0;  // the repository saves the next term as a new row
         carryOver = false;  // a new term starts without last term's leftover
+        carriedOver = 0.0;
     }
     if (termKey.isEmpty() || startingNewTerm)
         termKey = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -279,7 +280,7 @@ double Budget::totalBetween(const QDate& from, const QDate& before) const {
 }
 
 double Budget::getSpendableAmount() const {
-    return Money::roundToCents(receivedAmount - savingsAmount + extraSpendable());
+    return Money::roundToCents(receivedAmount - savingsAmount + extraSpendable() + carriedOver);
 }
 
 double Budget::getTotalExpenses() const {
@@ -442,4 +443,28 @@ double Budget::totalSaved() const {
     double total = pastSavings + savingsAmount;
     for (const auto& item : incomes) if (item.saved) total += item.amount;
     return Money::roundToCents(total);
+}
+
+AffordAnswer Budget::checkAffordability(double price, const QDate& today) const {
+    AffordAnswer answer;
+    answer.price = Money::roundToCents(price);
+    if (!hasTerm() || !std::isfinite(price) || price <= 0.0) {
+        return answer;
+    }
+    answer.ok = true;
+    // What is left in the term and this week if the user buys it now.
+    answer.moneyLeftAfter = Money::roundToCents(getRemainingBudget() - answer.price);
+    answer.leftThisWeekAfter =
+        Money::roundToCents(std::min(leftToSpendThisWeek(today) - answer.price, answer.moneyLeftAfter));
+    // Keep the same pace and add this purchase once: does the money still last?
+    const double projectedAfter = Money::roundToCents(projectedSpending(today) + answer.price);
+    answer.stillLasts = projectedAfter <= getSpendableAmount() + CENT_TOLERANCE;
+    if (!answer.stillLasts) {
+        // How much less to spend each day from now to the transfer, so it lasts.
+        const int daysAhead = std::max(0, daysUntilNextTransfer(today) - 1);
+        const double over = projectedAfter - getSpendableAmount();
+        answer.perDayLessNeeded =
+            daysAhead > 0 ? Money::roundToCents(over / static_cast<double>(daysAhead)) : Money::roundToCents(over);
+    }
+    return answer;
 }

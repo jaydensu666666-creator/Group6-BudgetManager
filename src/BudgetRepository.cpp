@@ -1,5 +1,7 @@
 #include "BudgetRepository.h"
 
+#include <algorithm>
+
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
@@ -75,6 +77,18 @@ std::optional<Budget> BudgetRepository::load() {
     budget.restoreTermKey(QString::number(budget.getBudgetId()));
     SavingsRepository savings(*this);
     if (!savings.load(budget)) { error = savings.lastError(); return std::nullopt; }
+    // carry_over is only the user's yes/no choice; the amount is worked out from
+    // the term before this one, so it is never stored (final project ER diagram).
+    if (budget.getCarryOver()) {
+        const std::vector<TermSummary> terms = loadTerms();
+        for (std::size_t i = 0; i < terms.size(); ++i) {
+            if (terms[i].budgetId != budget.getBudgetId()) {
+                continue;
+            }
+            budget.setCarriedOver(i + 1 < terms.size() ? std::max(0.0, terms[i + 1].left) : 0.0);
+            break;
+        }
+    }
     return budget;
 }
 
@@ -206,4 +220,35 @@ int BudgetRepository::nextExpenseId() {
         return 1;
     }
     return query.value(0).toInt();
+}
+
+std::vector<TermSummary> BudgetRepository::loadTerms() {
+    std::vector<TermSummary> terms;
+    QSqlQuery query(database.connection());
+    // Oldest first so the carry-over can be chained term by term, then reversed
+    // for the list. Purchases are added up by SQL for each term; nothing stores a
+    // total or the money left.
+    query.prepare(
+        "SELECT b.budget_id, b.start_date, b.end_date, b.total_amount, b.savings_amount, b.carry_over,"
+        " COALESCE((SELECT SUM(e.amount) FROM expense e WHERE e.budget_id = b.budget_id), 0)"
+        " FROM budget b ORDER BY b.budget_id ASC");
+    if (!run(query)) {
+        return terms;
+    }
+    double previousLeft = 0.0;
+    while (query.next()) {
+        TermSummary term;
+        term.budgetId = query.value(0).toInt();
+        term.startDate = QDate::fromString(query.value(1).toString(), DATE_FORMAT);
+        term.nextTransferDate = QDate::fromString(query.value(2).toString(), DATE_FORMAT);
+        term.receivedAmount = query.value(3).toDouble();
+        term.savingsAmount = query.value(4).toDouble();
+        term.spent = Money::roundToCents(query.value(6).toDouble());
+        const double carried = query.value(5).toInt() != 0 ? std::max(0.0, previousLeft) : 0.0;
+        term.left = Money::roundToCents(term.receivedAmount - term.savingsAmount - term.spent + carried);
+        previousLeft = term.left;
+        terms.push_back(term);
+    }
+    std::reverse(terms.begin(), terms.end());
+    return terms;
 }

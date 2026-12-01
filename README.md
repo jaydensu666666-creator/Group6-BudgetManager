@@ -136,7 +136,8 @@ limits from SQLite.
 | Controller | `src/TermController.h/.cpp` | Feature: Planning the term |
 | Controller | `src/ExpenseController.h/.cpp` | Feature: Recording money in and out (with undo) |
 | Controller | `src/StatusController.h/.cpp` | Feature: Checking where they stand |
-| View | `src/TermSetupView.h/.cpp` | Term setup page |
+| Controller | `src/AffordController.h/.cpp` | Feature: "Can I afford it?" |
+| View | `src/TermSetupView.h/.cpp` | Term setup page, Start next term with carry-over, past terms list |
 | View | `src/ExpensesView.h/.cpp` | Expenses page |
 | View | `src/StatusView.h/.cpp` | Where I stand page (home) |
 | View | `src/MainWindow.h/.cpp` | Window title and tabs |
@@ -145,7 +146,7 @@ limits from SQLite.
 | Controller | `src/CategoryController.h/.cpp` | Category changes, spending summaries, and limit validation |
 | View | `src/CategoriesView.h/.cpp` | Where it goes spending bars and category controls |
 | View | `src/ExtraMoneyView.h/.cpp` | "Extra money" page: empty until the extra money and savings goal feature fills it |
-| View | `src/AffordView.h/.cpp` | "Can I afford it?" page: empty until that feature fills it |
+| View | `src/AffordView.h/.cpp` | "Can I afford it?" page: what a price would do to the money left and the pace |
 | - | `src/main.cpp` | Opens the database and connects the pieces |
 | Tests | `tests/*.cpp` | doctest unit tests for the model, the storage classes and the database schema |
 

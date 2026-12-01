@@ -46,6 +46,17 @@ struct ExpenseChange {
     Expense before;  // the expense as it was before the change (the new one for Added)
 };
 
+// What a planned purchase would do to this term's money, for the "Can I afford
+// it?" page. The page shows the answer before the user spends anything.
+struct AffordAnswer {
+    bool ok = false;  // false when the term is not set up yet
+    double price = 0.0;
+    double moneyLeftAfter = 0.0;
+    double leftThisWeekAfter = 0.0;
+    bool stillLasts = true;  // the money would still last until the next transfer
+    double perDayLessNeeded = 0.0;  // 0 while it still lasts, otherwise what to cut each day
+};
+
 // The money for one term: what the student received, what they set aside for
 // saving, when the next transfer comes, and the expenses recorded in it.
 // This is the Budget entity in our ER diagram (Term + Transfer in the P4 CRC).
@@ -87,6 +98,10 @@ public:
     // one. The amount is calculated, never stored (final project ER diagram).
     bool getCarryOver() const { return carryOver; }
     void setCarryOver(bool value) { carryOver = value; }
+    // The money carried over from last term, worked out from last term's row when
+    // the term is loaded. It is not a column in the budget table.
+    double getCarriedOver() const { return carriedOver; }
+    void setCarriedOver(double amount) { carriedOver = amount; }
 
     // Recording money in and out
     ExpenseError checkExpense(double amount, const QDate& date, const QString& description) const;
@@ -141,6 +156,8 @@ public:
     double weeklyAllowance(const QDate& today) const;
     double spentThisWeek(const QDate& today) const;
     double leftToSpendThisWeek(const QDate& today) const;
+    // "Can I afford it?": what buying something at `price` today would leave.
+    AffordAnswer checkAffordability(double price, const QDate& today) const;
 
 private:
     QString termKey;
@@ -153,6 +170,7 @@ private:
     QDate startDate;
     QDate nextTransferDate;
     bool carryOver = false;
+    double carriedOver = 0.0;
     std::vector<Expense> expenses;
     std::optional<ExpenseChange> lastChange;
     quint64 changeRevision = 0;

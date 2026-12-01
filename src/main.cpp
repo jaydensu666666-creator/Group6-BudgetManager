@@ -12,6 +12,7 @@
 #include <QMessageBox>
 #include <QStandardPaths>
 
+#include "AffordController.h"
 #include "Budget.h"
 #include "BudgetRepository.h"
 #include "CategoryController.h"
@@ -55,8 +56,9 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     CategoryController categoryController(budget, categoryRepository, std::move(*catalog));
-    MainWindow window(termController, expenseController, statusController, savingsController,
-                      quickController, categoryController, budget.hasTerm());
+    AffordController affordController(budget);
+    MainWindow window(termController, expenseController, statusController, savingsController, quickController,
+                      categoryController, affordController, budget.hasTerm());
     window.show();
     return app.exec();
 }
