@@ -126,6 +126,9 @@ ExpensesView::ExpensesView(ExpenseController& controller, QWidget* parent)
     dateInput = new QDateEdit;
     dateInput->setObjectName("dateInput");
     dateInput->setCalendarPopup(true);
+    // English months like the table, not the system locale (a Chinese Windows
+    // would show "11月 1, 2026" here and "Nov 1, 2026" in the table).
+    dateInput->setLocale(QLocale(QLocale::English, QLocale::UnitedStates));
     dateInput->setDisplayFormat(ViewStyle::DATE_FORMAT);
 
     descriptionInput = new QLineEdit;

@@ -13,6 +13,7 @@ SpendingStatus StatusController::status(const QDate& today) const {
     status.termOver = budget.isTermOver(today);
     status.receivedAmount = budget.getReceivedAmount();
     status.savingsAmount = budget.getSavingsAmount();
+    status.extraIncome = budget.extraSpendable();
     status.spendableAmount = budget.getSpendableAmount();
     status.totalSpent = budget.getTotalExpenses();
     status.moneyLeft = budget.getRemainingBudget();
