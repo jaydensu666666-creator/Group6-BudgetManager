@@ -19,6 +19,9 @@ QDateEdit* makeDateInput(const QString& objectName) {
     QDateEdit* input = new QDateEdit;
     input->setObjectName(objectName);
     input->setCalendarPopup(true);
+    // Show English month names even on a machine with a Chinese (or any other)
+    // system locale, so the dates read the same as the dates in every table.
+    input->setLocale(QLocale(QLocale::English, QLocale::UnitedStates));
     input->setDisplayFormat(ViewStyle::DATE_FORMAT);
     return input;
 }

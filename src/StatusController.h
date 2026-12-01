@@ -11,6 +11,7 @@ struct SpendingStatus {
     bool termOver = false;
     double receivedAmount = 0.0;
     double savingsAmount = 0.0;
+    double extraIncome = 0.0;  // money that came in outside the regular transfer and can be spent
     double spendableAmount = 0.0;
     double totalSpent = 0.0;
     double moneyLeft = 0.0;

@@ -88,10 +88,15 @@ void StatusView::refresh() {
     spendableLabel->setText("out of " + Money::format(status.spendableAmount) + " you can spend this term");
 
     // Show the working, not only the answer (M2 feedback): the user asked how much
-    // is left, and this says how the app got there.
-    QString details = QString("Money received: %1\nMinus set aside for saving: %2\nMinus spent: %3\n= Money left to spend: %4")
-                          .arg(Money::format(status.receivedAmount), Money::format(status.savingsAmount),
-                               Money::format(status.totalSpent), Money::format(status.moneyLeft));
+    // is left, and this says how the app got there. Extra spending income is part
+    // of what the headline balance counts, so it has to appear in the working too.
+    QString details = "Money received: " + Money::format(status.receivedAmount);
+    if (status.extraIncome != 0.0) {
+        details += "\nPlus extra spending money: " + Money::format(status.extraIncome);
+    }
+    details += "\nMinus set aside for saving: " + Money::format(status.savingsAmount);
+    details += "\nMinus spent: " + Money::format(status.totalSpent);
+    details += "\n= Money left to spend: " + Money::format(status.moneyLeft);
 
     if (status.termOver) {
         setUpButton->setText("Start your next term");
