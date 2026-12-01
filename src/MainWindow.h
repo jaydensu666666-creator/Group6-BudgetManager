@@ -6,6 +6,7 @@
 class QTabWidget;
 class AffordView;
 class CategoriesView;
+class CategoryController;
 class ExpenseController;
 class ExpensesView;
 class SavingsView;
@@ -24,7 +25,7 @@ class MainWindow : public QWidget {
 public:
     MainWindow(TermController& termController, ExpenseController& expenseController,
                StatusController& statusController, SavingsController& savingsController,
-               QuickAddController& quickController, bool hasTerm, QWidget* parent = nullptr);
+               QuickAddController& quickController, CategoryController& categoryController, bool hasTerm, QWidget* parent = nullptr);
 
 private slots:
     void refreshAll();

@@ -5,6 +5,8 @@
 // main() only wires the pieces together: model (Budget, BudgetRepository),
 // controllers (one per feature), and the window that holds the views.
 
+#include <utility>
+
 #include <QApplication>
 #include <QDir>
 #include <QMessageBox>
@@ -12,6 +14,7 @@
 
 #include "Budget.h"
 #include "BudgetRepository.h"
+#include "CategoryController.h"
 #include "Database.h"
 #include "ExpenseController.h"
 #include "MainWindow.h"
@@ -44,7 +47,16 @@ int main(int argc, char* argv[]) {
     SavingsRepository savingsRepository(repository);
     SavingsController savingsController(budget, savingsRepository);
     QuickAddController quickController(budget, expenseController);
-    MainWindow window(termController, expenseController, statusController, savingsController, quickController, budget.hasTerm());
+    CategoryRepository categoryRepository(database);
+    auto catalog = categoryRepository.categories();
+    if (!catalog) {
+        QMessageBox::critical(nullptr, "Budget Manager",
+                              "Couldn't load purchase categories: " + categoryRepository.lastError());
+        return 1;
+    }
+    CategoryController categoryController(budget, categoryRepository, std::move(*catalog));
+    MainWindow window(termController, expenseController, statusController, savingsController,
+                      quickController, categoryController, budget.hasTerm());
     window.show();
     return app.exec();
 }

@@ -62,9 +62,12 @@ public:
     ExpenseController(Budget& budget, BudgetRepository& repository);
 
     bool hasTerm() const;
-    ExpenseActionResult addExpense(const QString& amountText, const QDate& date, const QString& description);
+    ExpenseActionResult addExpense(const QString& amountText, const QDate& date,
+                                  const QString& description, std::optional<int> categoryId = std::nullopt);
     ExpenseActionResult updateExpense(int expenseId, const QString& amountText, const QDate& date,
                                       const QString& description);
+    ExpenseActionResult updateExpense(int expenseId, const QString& amountText, const QDate& date,
+                                      const QString& description, std::optional<int> categoryId);
     ExpenseActionResult removeExpense(int expenseId);
     ExpenseActionResult undoLastChange();
     bool canUndo() const;

@@ -52,7 +52,7 @@ ExpenseActionResult ExpenseController::newResult() const {
 }
 
 ExpenseActionResult ExpenseController::addExpense(const QString& amountText, const QDate& date,
-                                                  const QString& description) {
+                                                  const QString& description, std::optional<int> categoryId) {
     ExpenseActionResult result = newResult();
     if (!budget.hasTerm()) {
         result.error = ExpenseActionError::NoTerm;
@@ -67,6 +67,7 @@ ExpenseActionResult ExpenseController::addExpense(const QString& amountText, con
     expense.id = repository.nextExpenseId();
     expense.date = date;
     expense.description = description;
+    expense.categoryId = categoryId;
 
     const Budget before = budget;
     const ExpenseError error = budget.addExpense(expense);
@@ -90,6 +91,14 @@ ExpenseActionResult ExpenseController::addExpense(const QString& amountText, con
 
 ExpenseActionResult ExpenseController::updateExpense(int expenseId, const QString& amountText,
                                                      const QDate& date, const QString& description) {
+    const auto original = budget.findExpense(expenseId);
+    return updateExpense(expenseId, amountText, date, description,
+                         original ? original->categoryId : std::nullopt);
+}
+
+ExpenseActionResult ExpenseController::updateExpense(int expenseId, const QString& amountText,
+                                                     const QDate& date, const QString& description,
+                                                     std::optional<int> categoryId) {
     ExpenseActionResult result = newResult();
     std::optional<Expense> changed = budget.findExpense(expenseId);
     if (!changed) {
@@ -102,6 +111,7 @@ ExpenseActionResult ExpenseController::updateExpense(int expenseId, const QStrin
     }
     changed->date = date;
     changed->description = description;
+    changed->categoryId = categoryId;
 
     const Budget before = budget;
     const ExpenseError error = budget.updateExpense(*changed);

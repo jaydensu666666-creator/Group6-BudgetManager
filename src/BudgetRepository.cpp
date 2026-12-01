@@ -56,7 +56,7 @@ std::optional<Budget> BudgetRepository::load() {
     // of the totals after a new term has started.
     QSqlQuery expenseQuery(database.connection());
     expenseQuery.prepare(
-        "SELECT expense_id, amount, date, description FROM expense WHERE budget_id = ? ORDER BY expense_id");
+        "SELECT expense_id, amount, date, description, category_id FROM expense WHERE budget_id = ? ORDER BY expense_id");
     expenseQuery.addBindValue(budget.getBudgetId());
     if (!run(expenseQuery)) {
         return std::nullopt;
@@ -67,6 +67,9 @@ std::optional<Budget> BudgetRepository::load() {
         expense.amount = expenseQuery.value(1).toDouble();
         expense.date = QDate::fromString(expenseQuery.value(2).toString(), DATE_FORMAT);
         expense.description = expenseQuery.value(3).toString();
+        if (!expenseQuery.isNull(4)) {
+            expense.categoryId = expenseQuery.value(4).toInt();
+        }
         budget.loadExpense(expense);
     }
     budget.restoreTermKey(QString::number(budget.getBudgetId()));
@@ -140,21 +143,23 @@ bool BudgetRepository::insertExpense(int budgetId, const Expense& expense) {
     }
     QSqlQuery query(database.connection());
     query.prepare(
-        "INSERT INTO expense (expense_id, budget_id, amount, date, description) VALUES (?, ?, ?, ?, ?)");
+        "INSERT INTO expense (expense_id, budget_id, amount, date, description, category_id) VALUES (?, ?, ?, ?, ?, ?)");
     query.addBindValue(expense.id);
     query.addBindValue(budgetId);
     query.addBindValue(expense.amount);
     query.addBindValue(expense.date.toString(DATE_FORMAT));
     query.addBindValue(expense.description);
+    query.addBindValue(expense.categoryId ? QVariant(*expense.categoryId) : QVariant());
     return run(query);
 }
 
 bool BudgetRepository::updateExpense(const Expense& expense) {
     QSqlQuery query(database.connection());
-    query.prepare("UPDATE expense SET amount = ?, date = ?, description = ? WHERE expense_id = ?");
+    query.prepare("UPDATE expense SET amount = ?, date = ?, description = ?, category_id = ? WHERE expense_id = ?");
     query.addBindValue(expense.amount);
     query.addBindValue(expense.date.toString(DATE_FORMAT));
     query.addBindValue(expense.description);
+    query.addBindValue(expense.categoryId ? QVariant(*expense.categoryId) : QVariant());
     query.addBindValue(expense.id);
     if (!run(query)) {
         return false;

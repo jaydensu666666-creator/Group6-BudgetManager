@@ -3,13 +3,33 @@
 
 #include <QWidget>
 
-// Placeholder for the "Where it goes" page (Jayden's feature: categories, the
-// spending per category, and the limits). The foundation adds the page so the
-// tab order is final; the feature fills it in.
+#include "CategoryController.h"
+
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QTableWidget;
+
 class CategoriesView : public QWidget {
     Q_OBJECT
 public:
-    explicit CategoriesView(QWidget* parent = nullptr);
+    explicit CategoriesView(CategoryController& controller, QWidget* parent = nullptr);
+    void refresh();
+
+private:
+    CategoryController& controller;
+    std::vector<CategorySpending> rows;
+    int displayedBudgetId = 0;
+    QTableWidget* table;
+    QComboBox* categoryInput;
+    QLineEdit* limitInput;
+    QPushButton* saveButton;
+    QPushButton* removeButton;
+    QLabel* message;
+
+    void showSelectedLimit();
+    void showResult(CategoryLimitResult result, const QString& successMessage);
 };
 
 #endif

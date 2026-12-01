@@ -3,15 +3,17 @@
 #include <QWidget>
 #include "QuickAddController.h"
 class QVBoxLayout; class QLabel; class QPushButton;
+class CategoryController;
 class QuickAddView : public QWidget {
     Q_OBJECT
 public:
-    explicit QuickAddView(QuickAddController& controller);
+    QuickAddView(QuickAddController& controller, const CategoryController& categories);
     void refresh();
 signals:
     void changed();
 private:
     QuickAddController& controller;
+    const CategoryController& categories;
     QVBoxLayout* choicesLayout;
     QLabel* message;
     QPushButton* undoButton;
