@@ -34,4 +34,9 @@ All functionality, in the order a user works:
 
 ## Link
 
-[Watch the Budget Manager demo](https://drive.google.com/file/d/1OVEvGIK4XbgqfACoo2NiauVs0fN_2i1b/view?usp=sharing)
+[Watch the Budget Manager demo](https://drive.google.com/file/d/1s4WfbDtarsapsdVpp72dG9jIM04NMVLv/view)
+
+The recording is 4 min 38 s and shows the application window only, so the text
+stays readable. It walks through term setup, expenses and categories, Where I
+stand, Where it goes, Extra money, Quick add, and Can I afford it.
+
