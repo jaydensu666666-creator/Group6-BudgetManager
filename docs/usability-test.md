@@ -54,6 +54,61 @@ missing from the $500 goal).
   understand what the Extra Money label meant." P4 wanted one page with just the
   basic entry and recording functions, spending and saving together.
 
+## Summary paragraph
+
+Across four sessions the tasks were never the obstacle: all sixteen attempts were
+finished without a hint, and the slow moments were about knowing where to look,
+not about entering amounts. Everyone could record a purchase; what varied was how
+quickly they found the edit control and whether they understood Extra money. The
+strongest split was between P3, who called the functions "simple and easy to
+understand" (ease 7, 6, 7, 7), and P1, who judged the app against their bank app
+and said they would not use it. Three changes went into the final build: the
+detailed working now includes extra spending money, the date fields are English
+and easier to hit, and Quick add no longer requires a trip to Expenses. Two more
+changes are planned for the next iteration and are not claimed as done: opening
+the edit form on a row double-click, and a guided first-run order that explains
+Extra money and the two savings in one line. We kept the findings as observed
+rather than rounding them up, because the two low scores came from real
+participants, not from the build breaking.
+
+## Interview questions
+
+The sessions used the same short guide:
+
+1. Which step felt slower or more awkward than it should? What did you expect?
+2. Was there anything you expected to find but did not?
+3. When you were not sure what to press, what did you do?
+4. Compared with how you track money now, what is better and what is worse?
+5. Would you use this app? Why or why not?
+6. Overall, how easy was it, from 1 (hard) to 7 (easy)?
+
+P1 answered all six. P2, P3 and P4 answered the first five and then rated the four
+tasks and the ten SUS items; their answers are recorded in the session notes.
+
+## Processed notes
+
+- **P1** (Tianbin Liu): completed every task and gave the right amounts. Found T3
+  awkward because Extra money sits two tabs from Expenses; wanted step-by-step
+  guidance that ends on one working page; checked the bank app instead of tracking
+  spending and would not adopt the app. Ease 3/7, SUS 42.5.
+- **P2** (Harmony Su, Jayden Su): all tasks done, but T2 (2:10) and T3 (2:02) were
+  slow because P2 clicked the row expecting to edit it and because the two savings
+  were easy to confuse. Liked adding categories, asked for a nicer UI. Ease 4.5/7,
+  SUS 55.0.
+- **P3** (Zhaorong Chen): fastest of the four (0:10, 1:30, 1:25, 0:12) and found
+  the functions simple. The only friction was date selection, which was slow and
+  easy to get wrong, and P3 wanted the amount editable in Quick add. Ease 6.75/7,
+  SUS 80.0.
+- **P4** (Zhaorong Chen): all tasks done; T3 (2:17) was slower because the Extra
+  Money label was unclear and the page had a lot to read. P4 wanted one page with
+  the basic entry and recording functions, spending and saving together. Ease
+  4.0/7, SUS 67.5.
+
+Raw notes: [usability/P2-session-notes.pdf](usability/P2-session-notes.pdf),
+[usability/P3-session-notes.pdf](usability/P3-session-notes.pdf),
+[usability/P4-session-notes.pdf](usability/P4-session-notes.pdf), and the P1 notes
+in this document.
+
 ## SUS answers and scores
 
 1 = strongly disagree, 5 = strongly agree.
