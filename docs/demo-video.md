@@ -3,10 +3,6 @@
 The final project needs a demo video of up to 5 minutes in the repository, and we
 speak over it during the presentation (3 to 6 minutes of demo).
 
-> **Status: not recorded yet.** Record the video, upload it where the professor
-> can open it (Google Drive with "anyone with the link" or YouTube), and put the
-> link here.
-
 ## What the video must show
 
 All functionality, in the order a user works:
@@ -38,5 +34,4 @@ All functionality, in the order a user works:
 
 ## Link
 
-TODO: add the video link here, for example:
-`https://drive.google.com/file/d/.../view`
+[Watch the Budget Manager demo](https://drive.google.com/file/d/1OVEvGIK4XbgqfACoo2NiauVs0fN_2i1b/view?usp=sharing)
