@@ -162,18 +162,15 @@ same way, to 80.0 and 67.5.
 - P2: [usability/P2-consent.pdf](usability/P2-consent.pdf) (Harmony Su; lead and
   notes signature by Jayden Su, scanned).
 - P3 and P4: [usability/P3-P4-consent.pdf](usability/P3-P4-consent.pdf). The P1
-  sheet is for Tom Chen and carries his handwritten signature; the P2 sheet
-  carries a handwritten signature but its printed-name line is blank in the file
-  the interviewer supplied. Both sheets name Zhaorong Chen as the interviewer and
+  sheet is for Tom Chen and the P2 sheet is for Kevin Hu; both carry a handwritten
+  participant signature. Both sheets name Zhaorong Chen as the interviewer and
   carry his signature, because each session was run by one person.
 - Interviewer notes used: P2 session notes
   [usability/P2-session-notes.pdf](usability/P2-session-notes.pdf).
 
 ## What is still open
 
-- The P2 sheet in [usability/P3-P4-consent.pdf](usability/P3-P4-consent.pdf) has
-  a handwritten signature but the printed-name line is blank in the supplied file;
-  the name is being confirmed with the interviewer.
 - Each of the four sessions was run by one person, who covered both the lead and
   the note-taking role. The signed sheets say so rather than listing a second
   interviewer who was not in the room.
+
